@@ -2,7 +2,7 @@
 
 **Know your money. Own your spending.**
 
-Status: reviewed for gaps, awaiting owner approval, 26 December 2026.
+Status: approved by the project owner, 26 December 2026.
 
 This document covers the whole product at a high level. Each later phase gets its own short design before any code is written. Decisions are marked **(owner)** when the project owner made or approved them in conversation, and **(call)** when they are the author's proposal and open to correction.
 

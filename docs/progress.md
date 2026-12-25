@@ -1,0 +1,36 @@
+# Spendly progress
+
+Last updated: 26 December 2026
+
+| | |
+|---|---|
+| Current phase | 2. Design system |
+| Status | Plan written, awaiting the owner's review |
+| Next task | Phase 2, Task 1: Colours with a contrast check |
+
+## Completed
+
+- **Phase 1, planning:** research, first-release scope, money rules, architecture, brand direction and roadmap. The [design](superpowers/specs/2026-12-26-spendly-phase-1-design.md) was approved on 26 December 2026.
+
+## Key decisions
+
+- Spendly's main strength is the fastest expense logging.
+- New entries use an offline queue on the phone. All balance rules live in the backend.
+- Balance = dated opening balance + entries from that date onwards. Transfers are never spending.
+- Brand direction is Tide, in navy and mint.
+- The demo uses temporary guest accounts on the real backend.
+- Spring Boot 4.2 replaces 3.5, which no longer gets free fixes.
+- Mobile is built before the web app.
+
+## API contracts
+
+None yet.
+
+## Open questions
+
+- Is the name Spendly free to use? Trademarks and store names are unchecked.
+- Which hosting? To be compared at the start of Phase 3.
+
+## Technical debt and bugs
+
+None yet. No application code exists.
