@@ -1,0 +1,13 @@
+# Local brainstorming files (chosen mockups are kept in docs/design)
+.superpowers/
+
+# Secrets: never commit real values
+.env
+.env.*
+!.env.example
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
