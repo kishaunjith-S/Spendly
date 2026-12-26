@@ -23,7 +23,7 @@ export function DateField({ label, value, onChange, latest, error }) {
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${formatDate(value)}`} accessibilityHint={error ?? 'Opens a calendar'}
         onPress={open}
         style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: theme.space.md, borderRadius: theme.radius.md,
-          backgroundColor: theme.colors.surface, borderWidth: error ? 2 : 0, borderColor: theme.colors.alert }}>
+          backgroundColor: theme.colors.bg, borderWidth: error ? 2 : 1, borderColor: error ? theme.colors.alert : theme.colors.control }}>
         <AppText>{formatDate(value)}</AppText>
       </Pressable>
       {error ? <AppText variant="small" color="alert">{error}</AppText> : null}

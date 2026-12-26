@@ -7,6 +7,7 @@ import { Button } from '../src/components/Button';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
 import { TextButton } from '../src/components/TextButton';
+import { useFieldChain } from '../src/components/useFieldChain';
 import { TextField } from '../src/components/TextField';
 import { session } from '../src/auth/session';
 import { useSession } from '../src/auth/useSession';
@@ -53,14 +54,15 @@ export default function StartingBalances() {
     }
   }
 
+  const chain = useFieldChain(2, start);
   return (
     <Screen>
       <Heading>What do you have today?</Heading>
       <AppText color="textMuted">This gives Spendly a starting point. You can change it later.</AppText>
       {problem ? <Notice tone="alert" {...problem} /> : null}
-      <TextField label="In your bank" value={bank} onChangeText={setBank} error={errors.bank}
+      <TextField {...chain(0)} label="In your bank" value={bank} onChangeText={setBank} error={errors.bank}
         keyboardType="decimal-pad" placeholder="₹0" />
-      <TextField label="In cash" value={cash} onChangeText={setCash} error={errors.cash}
+      <TextField {...chain(1)} label="In cash" value={cash} onChangeText={setCash} error={errors.cash}
         keyboardType="decimal-pad" placeholder="₹0" hint="A rough figure is fine." />
       <AppText variant="small" color="textMuted">A rough figure is fine. Have a credit card or another account? Add it any time from Accounts.</AppText>
       <Button label={busy ? 'Saving…' : 'Start tracking'} onPress={start} disabled={busy} />

@@ -6,6 +6,7 @@ import { Button } from '../src/components/Button';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
 import { TextButton } from '../src/components/TextButton';
+import { useFieldChain } from '../src/components/useFieldChain';
 import { TextField } from '../src/components/TextField';
 import { authApi } from '../src/api/auth';
 import { session } from '../src/auth/session';
@@ -33,6 +34,7 @@ export default function ConfirmEmail() {
     }
   };
 
+  const chain = useFieldChain(1, confirm);
   return (
     <Screen edges={[]}>
       <Heading>Confirm your email</Heading>
@@ -41,7 +43,7 @@ export default function ConfirmEmail() {
       </AppText>
       {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
       {resent ? <Notice {...resent} /> : null}
-      <TextField label="Code" value={form.values.code} onChangeText={form.set('code')} error={form.errors.code}
+      <TextField {...chain(0)} label="Code" value={form.values.code} onChangeText={form.set('code')} error={form.errors.code}
         keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} />
       <Button label={form.busy ? 'Confirming…' : 'Confirm'} onPress={confirm} disabled={form.busy} />
       <TextButton label="Send a new code" onPress={resend} />

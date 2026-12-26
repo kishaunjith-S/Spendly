@@ -28,7 +28,7 @@ export default function NewAccount() {
     <Screen edges={[]}>
       <Heading>Add an account</Heading>
       {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
-      <AccountFields form={form} latestDate={today} />
+      <AccountFields onDone={add} form={form} latestDate={today} />
       <AppText variant="small" color="textMuted">Spendly never asks for card numbers, PINs or bank passwords.</AppText>
       <Button label={form.busy ? 'Adding…' : 'Add account'} onPress={add} disabled={form.busy} />
     </Screen>

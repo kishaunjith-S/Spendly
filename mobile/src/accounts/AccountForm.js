@@ -4,6 +4,7 @@ import { AppText } from '../components/AppText';
 import { Choices } from '../components/Choices';
 import { DateField } from '../components/DateField';
 import { TextField } from '../components/TextField';
+import { useFieldChain } from '../components/useFieldChain';
 import { readAmount } from '../money/amountInput';
 import { ACCOUNT_TYPES } from './types';
 
@@ -25,7 +26,8 @@ export function accountDetails(values) {
 }
 
 /** Name, type, starting amount and date. lockType keeps the main Cash account a cash account. */
-export function AccountFields({ form, latestDate, lockType }) {
+export function AccountFields({ form, latestDate, lockType, onDone }) {
+  const chain = useFieldChain(2, onDone);
   const owed = form.values.type === 'credit_card';
   const example = readAmount(form.values.amount, { owed: true }).amount;
   const owedHelp = `Shown as ${formatRupees(example && example !== '0.00' ? example : '-6000.00')}, because it’s money you owe.`;
@@ -34,8 +36,9 @@ export function AccountFields({ form, latestDate, lockType }) {
       {lockType ? null : (
         <Choices label="Type" options={ACCOUNT_TYPES} value={form.values.type} onChange={form.set('type')} />
       )}
-      <TextField label="Name" value={form.values.name} onChangeText={form.set('name')} error={form.errors.name} maxLength={40} />
+      <TextField {...chain(0)} label="Name" value={form.values.name} onChangeText={form.set('name')} error={form.errors.name} maxLength={40} />
       <TextField
+        {...chain(1)}
         label={owed ? 'How much do you owe today?' : 'Starting balance'}
         value={form.values.amount}
         onChangeText={form.set('amount')}

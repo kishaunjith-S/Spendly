@@ -7,6 +7,7 @@ import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
+import { useFieldChain } from '../src/components/useFieldChain';
 import { TextField } from '../src/components/TextField';
 import { authApi } from '../src/api/auth';
 import { session } from '../src/auth/session';
@@ -42,10 +43,11 @@ export default function EditProfile() {
       router.back();
     });
 
+  const chain = useFieldChain(1);
   return (
     <Screen edges={[]}>
       {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
-      <TextField label="Name" value={form.values.name} onChangeText={form.set('name')} error={form.errors.name}
+      <TextField {...chain(0)} label="Name" value={form.values.name} onChangeText={form.set('name')} error={form.errors.name}
         autoComplete="name" maxLength={60} />
       <AppText variant="label" color="textMuted" accessibilityRole="header">TIME ZONE</AppText>
       <AppText variant="small" color="textMuted">Decides when your day and month begin and end.</AppText>

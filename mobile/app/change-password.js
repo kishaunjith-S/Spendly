@@ -4,6 +4,7 @@ import { AppText } from '../src/components/AppText';
 import { Button } from '../src/components/Button';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
+import { useFieldChain } from '../src/components/useFieldChain';
 import { TextField } from '../src/components/TextField';
 import { authApi } from '../src/api/auth';
 import { session } from '../src/auth/session';
@@ -18,13 +19,14 @@ export default function ChangePassword() {
       router.dismissTo({ pathname: '/settings', params: { changed: '1' } });
     });
 
+  const chain = useFieldChain(2, change);
   return (
     <Screen edges={[]}>
       <AppText color="textMuted">Other phones and browsers will be logged out. This phone stays logged in.</AppText>
       {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
-      <TextField label="Current password" value={form.values.currentPassword} onChangeText={form.set('currentPassword')}
+      <TextField {...chain(0)} label="Current password" value={form.values.currentPassword} onChangeText={form.set('currentPassword')}
         error={form.errors.currentPassword} secure autoComplete="current-password" textContentType="password" />
-      <TextField label="New password" value={form.values.newPassword} onChangeText={form.set('newPassword')}
+      <TextField {...chain(1)} label="New password" value={form.values.newPassword} onChangeText={form.set('newPassword')}
         error={form.errors.newPassword} secure hint="At least 8 characters. A few unrelated words work well."
         autoComplete="new-password" textContentType="newPassword" />
       <Button label={form.busy ? 'Changing…' : 'Change password'} onPress={change} disabled={form.busy} />

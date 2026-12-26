@@ -5,6 +5,7 @@ import { Button } from '../../src/components/Button';
 import { Notice } from '../../src/components/Notice';
 import { Screen } from '../../src/components/Screen';
 import { TextButton } from '../../src/components/TextButton';
+import { useFieldChain } from '../../src/components/useFieldChain';
 import { TextField } from '../../src/components/TextField';
 import { authApi } from '../../src/api/auth';
 import { session } from '../../src/auth/session';
@@ -19,14 +20,15 @@ export default function Login() {
       await session.signIn(await authApi.login(email.trim(), password));
     });
 
+  const chain = useFieldChain(2, logIn);
   return (
     <Screen edges={[]}>
       <Heading>Welcome back</Heading>
       {reset ? <Notice title="Password changed. Log in with your new password." /> : null}
       {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
-      <TextField label="Email" value={form.values.email} onChangeText={form.set('email')} error={form.errors.email}
+      <TextField {...chain(0)} label="Email" value={form.values.email} onChangeText={form.set('email')} error={form.errors.email}
         autoComplete="email" keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" />
-      <TextField label="Password" value={form.values.password} onChangeText={form.set('password')} error={form.errors.password}
+      <TextField {...chain(1)} label="Password" value={form.values.password} onChangeText={form.set('password')} error={form.errors.password}
         secure autoComplete="current-password" textContentType="password" />
       <Button label={form.busy ? 'Logging in…' : 'Log in'} onPress={logIn} disabled={form.busy} />
       <TextButton label="Forgot password?" onPress={() => router.push('/forgot-password')} />

@@ -73,7 +73,7 @@ function EditForm({ account }) {
       </View>
       {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
       {problem ? <Notice tone="alert" {...problem} /> : null}
-      <AccountFields form={form} latestDate={todayIn(user?.timeZone)} lockType={account.defaultCash} />
+      <AccountFields onDone={save} form={form} latestDate={todayIn(user?.timeZone)} lockType={account.defaultCash} />
       <Button label={form.busy ? 'Saving…' : 'Save changes'} onPress={save} disabled={form.busy} />
       <View style={{ gap: theme.space.xs }}>
         {account.archived ? (
