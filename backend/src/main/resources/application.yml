@@ -1,0 +1,56 @@
+# Every setting comes from an environment variable, so the same build runs anywhere.
+# See .env.example in the repository root for the full list.
+
+spring:
+  application:
+    name: spendly
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/spendly}
+    # No defaults: the backend refuses to start without real credentials.
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: 5 # small, to fit free database plans
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false # database work stays in the service layer
+    hibernate:
+      ddl-auto: validate # only Flyway changes tables
+  flyway:
+    locations: classpath:db/migration
+
+# API documentation, generated from the code. Off unless API_DOCS_ENABLED is true.
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    path: /api/docs/openapi.json
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
+    path: /api/docs
+
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] " # every log line carries its request ID
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+# Actuator powers the health check. Everything else it offers stays switched off.
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      base-path: /api/v1
+      exposure:
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
+      show-components: never
+      probes:
+        enabled: false # the extra liveness and readiness groups aren't needed

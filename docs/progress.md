@@ -4,19 +4,37 @@ Last updated: 26 December 2026
 
 | | |
 |---|---|
-| Current phase | 2. Design system |
-| Status | Phase 2 approved by the owner on 26 December 2026; not yet merged into `main` |
-| Next task | Phase 3 plan: backend foundation, starting with a hosting comparison (after approval) |
+| Current phase | 3. Backend foundation |
+| Status | Phase 3 built on the branch `phase-3-backend-foundation`, waiting for the owner's review and approval |
+| Next task | Merge Phase 3, then Phase 4 (mobile app foundation), after the owner approves |
 
 ## Completed
 
 - **Phase 1, planning:** research, first-release scope, money rules, architecture, brand direction and roadmap. The [design](superpowers/specs/2026-12-26-spendly-phase-1-design.md) was approved on 26 December 2026.
-- **Phase 2, design system**, approved on 26 December 2026 (branch `phase-2-design-system`, not merged yet):
+- **Phase 2, design system**, approved and merged on 26 December 2026 ([pull request 1](https://github.com/kishaunjith-S/Spendly/pull/1)):
   - Shared colours, spacing, text sizes and rupee formatting in `design/src`, with 42 tests, including contrast for every text pair.
   - The app icon, in navy.
   - A component kit for the web.
   - Screens for sign-in and setup, managing money, empty, offline and error states, the web app (clickable, with tested sample data) and the landing page.
   - The [design system guide](design-system.md) and the README.
+
+- **Phase 3, backend foundation**, built on 26 December 2026. The [design](superpowers/specs/2026-12-26-phase-3-backend-foundation-design.md) was approved that day; the owner asked for it to be built without reviewing the [plan](superpowers/plans/2026-12-26-phase-3-backend-foundation.md) first.
+  - A Spring Boot 4.2 backend in `backend/`, with PostgreSQL and the first database change (the `citext` extension, for emails in Phase 5).
+  - `GET /api/v1/health` answers UP, or 503 DOWN when the database is unreachable.
+  - Everything else is refused with 401 until login arrives in Phase 5.
+  - One error format for every failure, with a request ID that is also in the logs.
+  - Amounts are sent as JSON text, such as `"250.00"`.
+  - API documentation at `/api/docs`, off unless `API_DOCS_ENABLED` is true.
+  - Only listed websites may call the API (CORS).
+  - Docker setup for local use, and CI on GitHub that runs both test suites and checks the backend starts within 512 MB.
+  - 32 backend tests, against a real PostgreSQL started by Testcontainers.
+
+## What Phase 3 shows
+
+- Tests talk to the real backend over HTTP, with a real database, so they check what the apps will see.
+- The backend refuses to start without database credentials and names the missing setting. Without that check, Spring would fail later with a confusing connection error.
+- Errors never reveal internal details. The real cause goes to the log under the same request ID the caller sees.
+- Checked locally: the backend uses about 350 MiB when idle under a 512 MiB limit.
 
 ## What Phase 2 shows
 
@@ -34,23 +52,39 @@ Last updated: 26 December 2026
 - The app icon is the mint S on a navy tile. The name beside it is live text until a wordmark file is made.
 - The demo uses temporary guest accounts on the real backend.
 - Spring Boot 4.2 replaces 3.5, which no longer gets free fixes.
+- Build first, host later (owner, 26 December 2026). Phase 3 runs locally in Docker; hosting is chosen before testers join, by Phase 8 at the latest. Only free hosting will be considered.
 - Mobile is built before the web app.
 - From 26 December 2026, the mentor writes all the code and explains it. The owner reviews and approves designs.
 
 ## API contracts
 
-None yet.
+| Address | Who | Answer |
+|---|---|---|
+| `GET /api/v1/health` | Anyone | 200 `{"status":"UP"}`, or 503 `{"status":"DOWN"}` |
+| `GET /api/docs` | Anyone, only when `API_DOCS_ENABLED` is true | The API documentation |
+| Anything else | Nobody yet | 401 problem, code `unauthenticated` |
+
+Errors are `application/problem+json` with `code`, `title`, `status`, `detail`, `instance` and `requestId`. Validation errors add `errors: [{field, message}]`. The full list is in section 7.4 of the Phase 3 design.
 
 ## Open questions
 
 - The owner approved Phase 2 without doing the plan's separate review steps (as a new user, finding dead ends, and comparing with a fintech site). They can still do them before launch.
 
 - Is the name Spendly free to use? Trademarks and store names are unchecked.
-- Which hosting? To be compared at the start of Phase 3.
+- Which free hosting? To be decided by Phase 8. Research from 26 December 2026, to recheck then, since free tiers change often:
+  - **Google Cloud Run** (backend): runs in Mumbai or Singapore and sleeps when unused. Its free monthly allowance (180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests) is plenty for a personal app. It wakes in seconds rather than a minute, but needs a billing account with a card, so set a budget alert.
+  - **Render** (backend): free in Singapore, with 512 MB of memory and 0.1 CPU. It sleeps after 15 minutes, takes about a minute to wake, and Java may start slowly on so little CPU. No Indian region.
+  - **Neon** (database): free Postgres in Singapore, with 1 GB of storage per project. It sleeps after 5 minutes unused and wakes in about a second. No Mumbai region found.
+  - **Supabase** (database): free with 500 MB, but projects pause after a week of inactivity.
+  - **Oracle Cloud Always Free:** an always-on server, but idle servers can be reclaimed, and we'd have to run updates, backups and HTTPS ourselves.
+  - Ruled out as not free: Fly.io, Railway (after its trial), DigitalOcean, and Koyeb (reports say its free plan closed to new users).
+  - The front-runners are Cloud Run or Render with Neon. Free plans usually lack the daily backups Phase 8 needs, so that phase must check this again.
 
 ## Technical debt and bugs
 
-- No application code exists yet, only the design package.
+- The backend has no features yet, only its foundation.
+- A PostgreSQL installed directly on the owner's computer uses port 5432, so the local `.env` puts the Docker database on 5433.
+- The Dockerfile skips tests, because they need Docker. CI runs them before the image is checked.
 - The kit page shows the original components but not the newer ones (picker, list row, choices, balance panel); they're shown in the screens instead.
 - The logo has no wordmark file, because the Figtree font file hasn't been downloaded.
 

@@ -1,0 +1,5 @@
+# Scripts must keep Linux line endings, or they break inside Docker and CI.
+* text=auto
+*.sh text eol=lf
+backend/mvnw text eol=lf
+*.cmd text eol=crlf
