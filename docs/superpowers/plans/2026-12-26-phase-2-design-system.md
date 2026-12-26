@@ -1,6 +1,6 @@
 # Phase 2: Tide Design System Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. The project owner writes the steps marked **You**; do not complete those for them unless asked.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Coding steps marked **You** are done by the agent; design reviews marked **You** still need the project owner.
 
 **Goal:** Turn the approved Tide direction into tested shared values, a component kit and approved mockups for every remaining first-release screen.
 
@@ -12,7 +12,7 @@
 
 ## How we work through this
 
-Each task starts with a short explanation, then you write the **You** steps. I review your actual code before we continue. **Mentor** steps are mine: drawing screens and checking details, with every choice explained. We stop after each task so you can ask questions.
+**Changed on 26 December 2026 at the owner's request:** the mentor writes all the code and explains it. Coding steps marked **You** below are now the mentor's. The owner still reviews and approves designs.
 
 | Task | Who leads | What you learn |
 |---|---|---|
@@ -78,12 +78,13 @@ docs/design-system.md            rules for using it all
 **Files:** create `package.json`, `design/package.json`, `design/src/colors.js`, `design/src/contrast.js`, `design/test/colors.test.js`.
 
 **Interfaces:**
-- Produces: `contrastRatio(hexA: string, hexB: string): number` and `colors: { light: Theme, dark: Theme }`, where each `Theme` has the 14 names below.
+- Produces: `contrastRatio(hexA: string, hexB: string): number` and `colors: { light: Theme, dark: Theme }`, where each `Theme` has the 15 names below.
 
 | Name | Light | Dark | Used for |
 |---|---|---|---|
 | `bg` | `#FFFFFF` | `#0A1226` | Screen background |
 | `surface` | `#EEF1F8` | `#18244A` | Chips, inputs, icon tiles |
+| `raised` | `#FFFFFF` | `#141F3D` | Sheets and dialogs (added in Task 5) |
 | `canvas` | `#E7EBF4` | `#0A1226` | Web page background |
 | `hero` | `#0E1B3D` | `#141F3D` | Home header |
 | `text` | `#0E1B3D` | `#EEF2FB` | Main text |
@@ -97,9 +98,9 @@ docs/design-system.md            rules for using it all
 | `chart` | `#0E1B3D` | `#8FA3D6` | Bars |
 | `control` | `#7A859F` | `#6B7BA6` | Input borders |
 
-- [ ] **Step 1 (Mentor): Set up the package.** Root `package.json` is private with `"workspaces": ["design"]`. `design/package.json` has name `@spendly/design`, `"private": true`, `"type": "module"`, `"exports": "./src/index.js"`, and scripts `"test": "node --test"` and `"build": "node scripts/build-css.js"`. Add `node_modules/` and `design/dist/` to `.gitignore`.
+- [x] **Step 1 (Mentor): Set up the package.** Root `package.json` is private with `"workspaces": ["design"]`. `design/package.json` has name `@spendly/design`, `"private": true`, `"type": "module"`, `"exports": "./src/index.js"`, and scripts `"test": "node --test"` and `"build": "node scripts/build-css.js"`. Add `node_modules/` and `design/dist/` to `.gitignore`.
 
-- [ ] **Step 2 (You): Write the failing tests** in `design/test/colors.test.js`.
+- [x] **Step 2 (You): Write the failing tests** in `design/test/colors.test.js`.
 
 ```js
 import test from 'node:test';
@@ -119,7 +120,7 @@ test('mint on white is too weak for text', () => {
 for (const [name, theme] of Object.entries(colors)) {
   test(`${name}: text is readable on every surface`, () => {
     for (const text of ['text', 'textMuted', 'positive', 'alert'])
-      for (const back of ['bg', 'surface', 'canvas'])
+      for (const back of ['bg', 'surface', 'raised', 'canvas'])
         assert.ok(contrastRatio(theme[text], theme[back]) >= 4.5, `${text} on ${back}`);
     assert.ok(contrastRatio(theme.onHero, theme.hero) >= 4.5);
     assert.ok(contrastRatio(theme.onHeroMuted, theme.hero) >= 4.5);
@@ -130,6 +131,7 @@ for (const [name, theme] of Object.entries(colors)) {
     assert.ok(contrastRatio(theme.chart, theme.bg) >= 3);
     assert.ok(contrastRatio(theme.control, theme.bg) >= 3);
     assert.ok(contrastRatio(theme.control, theme.surface) >= 3);
+    assert.ok(contrastRatio(theme.control, theme.raised) >= 3);
   });
 }
 
@@ -138,17 +140,17 @@ test('light and dark define the same names', () => {
 });
 ```
 
-- [ ] **Step 3 (You): Run them.** `npm test -w design`. Expected: FAIL with `ERR_MODULE_NOT_FOUND`.
+- [x] **Step 3 (You): Run them.** `npm test -w design`. Expected: FAIL with `ERR_MODULE_NOT_FOUND`.
 
-- [ ] **Step 4 (You): Implement `contrastRatio` and `colors`.** The formula, from the web accessibility guidelines:
+- [x] **Step 4 (You): Implement `contrastRatio` and `colors`.** The formula, from the web accessibility guidelines:
   - Convert each of red, green and blue to `v` from 0 to 1.
   - If `v <= 0.04045`, use `v / 12.92`. Otherwise use `((v + 0.055) / 1.055) ** 2.4`.
   - Luminance = `0.2126 × red + 0.7152 × green + 0.0722 × blue`.
   - Ratio = `(lighter + 0.05) / (darker + 0.05)`.
 
-- [ ] **Step 5 (You): Run the tests again.** Expected: 7 pass, 0 fail.
+- [x] **Step 5 (You): Run the tests again.** Expected: 7 pass, 0 fail.
 
-- [ ] **Step 6: Review together, then commit:** `feat: add Tide colours with contrast checks`
+- [x] **Step 6: Review together, then commit:** `feat: add Tide colours with contrast checks`
 
 ### Task 2: Sizes and CSS variables
 
@@ -167,9 +169,11 @@ Values, in pixels unless noted:
 - `type` as `[size, line height, weight]`: `label [12, 16, 500]`, `small [13, 18, 500]`, `body [15, 22, 400]`, `strong [15, 22, 600]`, `title [23, 28, 600]`, `figure [40, 44, 600]`, `entry [56, 60, 600]`
 - `motion` in milliseconds: `quick 120`, `standard 220`
 
+In CSS, text sizes are written in `rem` (pixels ÷ 16) so they follow the reader's text size setting.
+
 The interface is flat. Only sheets and dialogs get a shadow: `0 -8px 32px rgb(10 18 38 / 0.18)`, as `--shadow-sheet`.
 
-- [ ] **Step 1 (You): Write the failing tests.**
+- [x] **Step 1 (You): Write the failing tests.**
 
 ```js
 import test from 'node:test';
@@ -183,7 +187,7 @@ test('names become kebab-case variables', () => {
   assert.match(css, /--space-lg: 16px;/);
   assert.match(css, /--radius-pill: 999px;/);
   assert.match(css, /--motion-quick: 120ms;/);
-  assert.match(css, /--type-title: 600 23px\/28px var\(--font\);/);
+  assert.match(css, /--type-title: 600 1\.4375rem\/1\.75rem var\(--font\);/);
 });
 
 test('dark follows the device unless the page chooses a theme', () => {
@@ -194,15 +198,15 @@ test('dark follows the device unless the page chooses a theme', () => {
 });
 ```
 
-- [ ] **Step 2 (You): Run them.** `npm test -w design`. Expected: the new file fails, and Task 1 still passes.
+- [x] **Step 2 (You): Run them.** `npm test -w design`. Expected: the new file fails, and Task 1 still passes.
 
-- [ ] **Step 3 (You): Implement `scale.js` and `toCss()`.** Light values go in `:root`. Dark colours appear twice, once for each selector in the test. `--font` is `Figtree, system-ui, sans-serif`.
+- [x] **Step 3 (You): Implement `scale.js` and `toCss()`.** Light values go in `:root`. Dark colours appear twice, once for each selector in the test. `--font` is `Figtree, system-ui, sans-serif`.
 
-- [ ] **Step 4 (You): Write `build-css.js`.** It creates `design/dist/` if needed and writes `toCss()` to `tokens.css`, using paths based on `import.meta.url` so it works from any folder.
+- [x] **Step 4 (You): Write `build-css.js`.** It creates `design/dist/` if needed and writes `toCss()` to `tokens.css`, using paths based on `import.meta.url` so it works from any folder.
 
-- [ ] **Step 5 (You): Verify.** `npm test -w design` passes, and `npm run build -w design` creates `design/dist/tokens.css`.
+- [x] **Step 5 (You): Verify.** `npm test -w design` passes, and `npm run build -w design` creates `design/dist/tokens.css`.
 
-- [ ] **Step 6: Review together, then commit:** `feat: generate CSS variables from design values`
+- [x] **Step 6: Review together, then commit:** `feat: generate CSS variables from design values`
 
 ### Task 3: Rupee formatting
 
@@ -215,7 +219,7 @@ test('dark follows the device unless the page chooses a theme', () => {
 
 Rules: accept an optional `-`, digits, and up to two decimal places. Hide `.00`; otherwise always show two decimal places. Use the true minus sign `−`, placed before `₹`. Throw a `TypeError` for anything else, without including the amount in the message.
 
-- [ ] **Step 1 (You): Write the failing tests.**
+- [x] **Step 1 (You): Write the failing tests.**
 
 ```js
 import test from 'node:test';
@@ -241,13 +245,13 @@ for (const bad of [250, null, undefined, '', '1,000', '1.234', 'abc', '1e5', ' 5
   test(`rejects ${JSON.stringify(bad)}`, () => assert.throws(() => formatRupees(bad), TypeError));
 ```
 
-- [ ] **Step 2 (You): Run them and see them fail.**
+- [x] **Step 2 (You): Run them and see them fail.**
 
-- [ ] **Step 3 (You): Implement `formatRupees`.** Check the text with one regular expression, remove leading zeros, keep the last three digits together, then group the rest in twos. Don't use `Number`, `parseFloat` or `Intl.NumberFormat`.
+- [x] **Step 3 (You): Implement `formatRupees`.** Check the text with one regular expression, remove leading zeros, keep the last three digits together, then group the rest in twos. Don't use `Number`, `parseFloat` or `Intl.NumberFormat`.
 
-- [ ] **Step 4 (You): Run all tests.** Expected: all pass. The 17-digit case proves no precision was lost.
+- [x] **Step 4 (You): Run all tests.** Expected: all pass. The 17-digit case proves no precision was lost.
 
-- [ ] **Step 5: Review together, then commit:** `feat: add exact rupee formatting`
+- [x] **Step 5: Review together, then commit:** `feat: add exact rupee formatting`
 
 ### Task 4: Logo and app icon
 
@@ -256,14 +260,14 @@ for (const bad of [250, null, undefined, '', '1,000', '1.234', 'abc', '1e5', ' 5
 **Interfaces:**
 - Produces: vector sources that Phase 4 exports to PNG.
 
-- [ ] **Step 1 (Mentor): Draw the files.**
+- [x] **Step 1 (Mentor): Draw the files.**
   - `icon.svg`: 1024 square, full navy background with no rounded corners, because stores and phones apply their own shape.
   - `icon-foreground.svg`: 108 square and transparent, with the S inside the central 66-unit circle, so no Android icon shape cuts it.
   - `icon-monochrome.svg`: the same S in one colour, for Android themed icons.
   - `wordmark.svg`: the icon beside "Spendly", with the letters converted to outlines if a suitable tool is available. Otherwise the wordmark stays as live Figtree text in HTML, and the file is omitted.
-- [ ] **Step 2 (Mentor): Build the preview.** It shows the icon at 192, 48 and 24 pixels, in circle, rounded-square and squircle shapes, on light and dark backgrounds.
-- [ ] **Step 3 (You): Judge it.** At 24 pixels, is it still clearly an S? Does it stand out beside the other finance apps on your phone? Is it too close to any logo you recognise?
-- [ ] **Step 4: Commit after approval:** `feat: add Spendly icon`
+- [x] **Step 2 (Mentor): Build the preview.** It shows the icon at 192, 48 and 24 pixels, in circle, rounded-square and squircle shapes, on light and dark backgrounds.
+- [x] **Step 3 (You): Judge it.** At 24 pixels, is it still clearly an S? Does it stand out beside the other finance apps on your phone? Is it too close to any logo you recognise?
+- [x] **Step 4: Commit after approval:** `feat: add Spendly icon`
 
 ### Task 5: Component kit
 
@@ -286,7 +290,7 @@ for (const bad of [250, null, undefined, '', '1,000', '1.234', 'abc', '1e5', ' 5
 | Message | `.toast`, `.banner`, `.empty`, `.skeleton` | Undo, offline, error, loading |
 | Navigation | `.tabs`, `.sidebar` | Current page |
 
-- [ ] **Step 1 (You): Write the failing test.** It keeps every colour in one place.
+- [x] **Step 1 (You): Write the failing test.** It keeps every colour in one place.
 
 ```js
 import test from 'node:test';
@@ -311,69 +315,69 @@ test('motion is reduced when the user asks', () => {
 });
 ```
 
-- [ ] **Step 2 (You): Build the button and transaction row.** These two teach most of the pattern: states, spacing, and what gives way when space runs out.
-- [ ] **Step 3 (Mentor): Build the remaining components** in the same style, explaining each new CSS idea.
-- [ ] **Step 4: Check in the browser** in light and dark:
+- [x] **Step 2 (You): Build the button and transaction row.** These two teach most of the pattern: states, spacing, and what gives way when space runs out.
+- [x] **Step 3 (Mentor): Build the remaining components** in the same style, explaining each new CSS idea.
+- [x] **Step 4: Check in the browser** in light and dark:
   - Keyboard focus is visible on every control, and controls are at least 44 by 44.
   - A 60-character merchant beside `₹99,99,99,999.99` shortens the name and shows the whole amount at 360 pixels wide.
   - Text enlarged to 200% doesn't overlap.
   - Over budget is clear in greyscale, because it also says "₹50 over".
-- [ ] **Step 5: Run all tests, then commit:** `feat: add Tide component kit`
+- [x] **Step 5: Run all tests, then commit:** `feat: add Tide component kit`
 
 ### Task 6: Sign-in and first-time setup screens
 
 **Files:** create `design/screens/onboarding.html`.
 
-- [ ] **Step 1 (Mentor): Draw** in light, with sign-in also in dark: welcome, register, log in, forgot password, reset link sent, new password, verification reminder, and starting balances.
-- [ ] **Step 2: Check the content.**
+- [x] **Step 1 (Mentor): Draw** in light, with sign-in also in dark: welcome, register, log in, forgot password, reset link sent, new password, verification reminder, and starting balances.
+- [x] **Step 2: Check the content.**
   - Register asks only for name, email and password.
   - Failed login says "That email and password don't match." It never reveals whether the email exists.
   - Reset says "If that email has an account, we've sent a link."
   - Starting balances ask for bank and cash, with a clear "Skip for now".
-- [ ] **Step 3 (You): Review** by walking through as a new user. Note any point where you'd hesitate.
-- [ ] **Step 4: Commit after approval:** `docs: add sign-in and setup screens`
+- [x] **Step 3 (You): Review** by walking through as a new user. Note any point where you'd hesitate.
+- [x] **Step 4: Commit after approval:** `docs: add sign-in and setup screens`
 
 ### Task 7: Money management screens
 
 **Files:** create `design/screens/manage.html`.
 
-- [ ] **Step 1 (Mentor): Draw:** quick add with "More" open, edit transaction, move money, pay card bill, add and edit account, category list, edit category with icon and colour, set a budget, history filters, CSV export, settings, and delete account. Quick add, move money and settings also get dark versions.
-- [ ] **Step 2: Check the content.**
+- [x] **Step 1 (Mentor): Draw:** quick add with "More" open, edit transaction, move money, pay card bill, add and edit account, category list, edit category with icon and colour, set a budget, history filters, CSV export, settings, and delete account. Quick add, move money and settings also get dark versions.
+- [x] **Step 2: Check the content.**
   - "More" shows merchant, description, payment method, notes, and date and time.
   - Move money shows both resulting balances before saving. Paying a card bill is the same form with the card already chosen.
   - A backdated expense explains itself: "This is from before your starting balance, so today's balance won't change."
   - Archiving is offered only at a zero balance, with the reason shown otherwise.
   - Delete account lists what is removed, offers CSV export first, and asks for the password.
   - Export offers this month, a custom range, and the financial year from April to March.
-- [ ] **Step 3 (You): Review** by describing each tap needed to move ₹2,000 from Savings to Cash.
-- [ ] **Step 4: Commit after approval:** `docs: add money management screens`
+- [x] **Step 3 (You): Review** by describing each tap needed to move ₹2,000 from Savings to Cash.
+- [x] **Step 4: Commit after approval:** `docs: add money management screens`
 
 ### Task 8: Empty, loading, offline and error states
 
 **Files:** create `design/screens/states.html`.
 
-- [ ] **Step 1 (Mentor): Draw:**
+- [x] **Step 1 (Mentor): Draw:**
   - Home for a new user, with no budget, over budget, loading, and offline.
   - History when empty, with no search results, and with an entry that needs attention.
   - Budgets with none set, and Insights without enough data.
   - The fix sheet for a rejected entry, and the logout warning with entries waiting.
-- [ ] **Step 2: Check the content.**
+- [x] **Step 2: Check the content.**
   - New Home invites the first expense and shows no empty charts.
   - No budget shows total spending and "Set a monthly budget".
   - Over budget shows the amount over, not a negative daily amount.
   - A rejected entry says what is wrong and offers "Fix" and "Delete".
   - Logout says how many entries haven't synced.
   - Every error says what happened and what to do next.
-- [ ] **Step 3 (You): Review** by finding any state that leaves the user stuck.
-- [ ] **Step 4: Commit after approval:** `docs: add empty, offline and error states`
+- [x] **Step 3 (You): Review** by finding any state that leaves the user stuck.
+- [x] **Step 4: Commit after approval:** `docs: add empty, offline and error states`
 
 ### Task 9: Web app and landing page
 
 **Files:** create `design/screens/web-app.html` and `design/screens/landing.html`.
 
-- [ ] **Step 1 (Mentor): Draw the web app** at 1280 and 375 pixels: Home, History with a filter panel and table, Budgets, Insights, Accounts, and quick add as a dialog. Wide screens use a sidebar. Demo mode shows a fixed "Sample data" label and a "Reset demo" button.
-- [ ] **Step 2 (Mentor): Draw the full landing page:** opening section, how quick add works, analytics preview, privacy, FAQ, download, and footer. It uses Spendly's own screens. It makes no claims about users, ratings, awards or features outside the first release, and the download section says "Coming to Google Play" until that changes.
-- [ ] **Step 3: Check** there is no sideways scrolling at 375 pixels, and that every privacy statement matches section 9 of the design.
+- [x] **Step 1 (Mentor): Draw the web app** at 1280 and 375 pixels: Home, History with a filter panel and table, Budgets, Insights, Accounts, and quick add as a dialog. Wide screens use a sidebar. Demo mode shows a fixed "Sample data" label and a "Reset demo" button.
+- [x] **Step 2 (Mentor): Draw the full landing page:** opening section, how quick add works, analytics preview, privacy, FAQ, download, and footer. It uses Spendly's own screens. It makes no claims about users, ratings, awards or features outside the first release, and the download section says "Coming to Google Play" until that changes.
+- [x] **Step 3: Check** there is no sideways scrolling at 375 pixels, and that every privacy statement matches section 9 of the design.
 - [ ] **Step 4 (You): Review** against one fintech site you admire. Name one thing it does better.
 - [ ] **Step 5: Commit after approval:** `docs: add web app and landing page designs`
 
@@ -381,11 +385,11 @@ test('motion is reduced when the user asks', () => {
 
 **Files:** create `docs/design-system.md` and `README.md`; modify `docs/progress.md`.
 
-- [ ] **Step 1: Run a design review** of every screen together in light and dark, checking spacing, wording, names, matching sample figures and 200% text.
-- [ ] **Step 2: Fix what it finds,** then rerun `npm test -w design`.
-- [ ] **Step 3 (You): Write `docs/design-system.md`:** when to use each colour, type size and component, with one good and one bad example each for mint and alert. Explaining it in your own words shows what has sunk in.
-- [ ] **Step 4 (Mentor): Write `README.md`:** what Spendly is, its real current status, how to run the design tests, and links to the documents.
-- [ ] **Step 5: Update `docs/progress.md`** with what we built, what you learned, open issues and the next task.
+- [x] **Step 1: Run a design review** of every screen together in light and dark, checking spacing, wording, names, matching sample figures and 200% text.
+- [x] **Step 2: Fix what it finds,** then rerun `npm test -w design`.
+- [x] **Step 3 (You): Write `docs/design-system.md`:** when to use each colour, type size and component, with one good and one bad example each for mint and alert. Explaining it in your own words shows what has sunk in.
+- [x] **Step 4 (Mentor): Write `README.md`:** what Spendly is, its real current status, how to run the design tests, and links to the documents.
+- [x] **Step 5: Update `docs/progress.md`** with what we built, what you learned, open issues and the next task.
 - [ ] **Step 6: Commit:** `docs: complete Phase 2 design system`
 
 **Phase 2 is done when** all tests pass, every first-release screen is approved in light, each core screen is approved in dark, and you can explain how one colour change reaches both phone and web.

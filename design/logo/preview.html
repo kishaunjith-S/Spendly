@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spendly icon preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:400 16px/1.5 Figtree,system-ui,sans-serif;color:#0E1B3D;background:#fff}
+section{padding:44px max(4vw,16px)}
+h1{font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.03em;margin-bottom:8px}
+h2{font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin-bottom:22px}
+.brand{background:#E7EBF4;display:flex;flex-wrap:wrap;gap:36px 64px;align-items:center}
+.lock{display:flex;align-items:center;gap:20px;font-size:60px;font-weight:600;letter-spacing:-.04em;line-height:1}
+.lock .ic{--s:92px}
+.ic{width:var(--s);height:var(--s);background:#0E1B3D;overflow:hidden;position:relative;display:block;flex:none;border-radius:22%}
+.ic.mint{background:#7FE3BF}
+/* Android draws a 108-unit image and shows the middle 72, so the image is 150% of the visible icon. */
+.ic img,.ic svg{position:absolute;left:-25%;top:-25%;width:150%;height:150%;max-width:none}
+.circle{border-radius:50%}.round{border-radius:22%}.squircle{border-radius:0;clip-path:url(#sq)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.pair>div{padding:36px max(4vw,16px)}.dk{background:#0A1226;color:#EEF2FB}.lt{background:#fff}
+.line{display:flex;align-items:end;gap:26px;margin-bottom:26px}
+.line .name{font-size:14px;width:84px;align-self:center}
+.cols{display:flex;flex-wrap:wrap;gap:8px 48px}
+.homes{background:#E7EBF4}.hs{display:flex;flex-wrap:wrap;gap:32px}
+.home{width:300px;max-width:100%;border-radius:34px;padding:34px 22px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px 10px;text-align:center;font-size:12px}
+.home .ic{--s:54px;margin:0 auto 6px}
+.day{background:linear-gradient(#cfe0f5,#f3e3d6);color:#1b2233}.night{background:linear-gradient(#1b2136,#07090f);color:#fff}
+.theme .ic{background:#CFE3D4}
+.theme{background:linear-gradient(#e4efe4,#c5d9cc);color:#1c3528}
+figcaption{padding-top:12px;font-size:15px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="sq" clipPathUnits="objectBoundingBox"><path d="M.5 0C.9 0 1 .1 1 .5S.9 1 .5 1 0 .9 0 .5.1 0 .5 0Z"/></clipPath></svg>
+<section class="brand"><div class="lock"><span class="ic"><img src="icon-foreground.svg" alt=""></span>Spendly</div><div class="lock"><span class="ic mint" id="m0"></span>Spendly</div><p style="max-width:44ch">One continuous rounded line forms the S. The navy tile was chosen. The mint tile is kept here only for comparison.</p></section>
+<div class="pair" id="sizes"></div>
+<section class="homes"><h2>On a home screen</h2><div class="hs" id="homes"></div></section>
+<script>
+{
+// Same line as the SVG files, drawn here so it can be recoloured for comparison.
+const S=c=>`<svg viewBox="0 0 108 108" role="img" aria-label="Spendly"><path transform="translate(15.6 15.6) scale(1.2)" d="M45 19H26a6.500 6.500 0 0 0 0 13h12a6.500 6.500 0 0 1 0 13H19" fill="none" stroke="${c}" stroke-width="7.5" stroke-linecap="round"/></svg>`;
+const navy='<img src="icon-foreground.svg" alt="Spendly">',mint=S('#0E1B3D');
+document.getElementById('m0').innerHTML=mint;
+const shapes=[['circle','Circle'],['round','Rounded'],['squircle','Squircle']];
+const line=(cls,art)=>shapes.map(([k,n])=>`<div class="line">${[96,48,24].map(s=>`<span class="ic ${cls} ${k}" style="--s:${s}px">${art}</span>`).join('')}<span class="name">${n}</span></div>`).join('');
+const both=`<div class="cols"><div>${line('',navy)}</div><div>${line('mint',mint)}</div></div>`;
+document.getElementById('sizes').innerHTML=`<div class="lt"><h2>Light background</h2>${both}</div><div class="dk"><h2>Dark background</h2>${both}</div>`;
+const others=[['Photos','#f2b84b'],['Music','#e4576b'],['Maps','#3f9b62'],['Mail','#3b77d8'],['Notes','#f4f1e6'],['Camera','#4b4f5c'],['Bank','#1d4f9c'],['Pay','#5a2d91'],['Shop','#f07d32'],['Chat','#2fb36a'],['Clock','#15171c']];
+const grid=(own,themed)=>{const a=others.map(([n,c])=>`<div><span class="ic circle" style="${themed?'':'background:'+c}"></span>${n}</div>`);a.splice(6,0,`<div>${own}Spendly</div>`);return a.join('')};
+const N=`<span class="ic circle">${navy}</span>`,M=`<span class="ic mint circle">${mint}</span>`;
+document.getElementById('homes').innerHTML=[['day','Navy, light wallpaper',N],['night','Navy, dark wallpaper',N],['day','Mint, light wallpaper',M],['night','Mint, dark wallpaper',M],['theme','Android themed icons, same for both',`<span class="ic circle">${S('#24523c')}</span>`]].map(h=>`<figure><div class="home ${h[0]}">${grid(h[2],h[0]==='theme')}</div><figcaption>${h[1]}</figcaption></figure>`).join('');
+}
+</script>
+</body>
+</html>

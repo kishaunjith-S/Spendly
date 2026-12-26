@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empty, offline and error screens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../dist/tokens.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="screens.css">
+<style>
+.middle { margin-block: auto; }
+.search { display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; padding: 0 var(--space-lg); background: var(--color-surface); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.day { display: flex; justify-content: space-between; gap: var(--space-md); color: var(--color-text-muted); font: var(--type-small); font-weight: 600; }
+.over { display: inline-block; margin-top: var(--space-xs); padding: 2px var(--space-md); background: var(--color-bg); color: var(--color-alert); border-radius: var(--radius-pill); font: var(--type-strong); }
+.hero .skeleton { background: color-mix(in srgb, var(--color-on-hero) 18%, var(--color-hero)); }
+</style>
+</head>
+<body>
+<header class="page-head"><h1>When things aren’t typical</h1><p class="muted">New accounts, no connection, missing data and mistakes. Every screen says what happened and what to do next. Sample data throughout.</p></header>
+<section class="group"><h2>Home</h2><div class="phones" id="home"></div></section>
+<section class="group"><h2>History, Budgets and Insights</h2><div class="phones" id="lists"></div></section>
+<section class="group"><h2>Entries that haven’t synced</h2><div class="phones" id="sync"></div></section>
+<script type="module">
+import { home, icon, phone, picker, field, status, tabs, tx } from './parts.js';
+
+const primary = (text) => `<button class="btn btn-primary">${text}</button>`;
+const empty = (image, title, text, action = '') => `<div class="empty middle"><span class="tx-icon" style="width:4rem;height:4rem;--icon:2rem">${icon(image)}</span><h3>${title}</h3><p>${text}</p>${action}</div>`;
+const page = (title, body, current) => `${status}<div class="screen"><h3>${title}</h3>${body}</div>${tabs(current)}`;
+const search = (text) => `<div class="search">${icon('search')}<span>${text}</span></div>`;
+
+const fresh = home({ balance: '₹18,500', pace: '<span class="hero-label">No spending recorded this month</span>', body: empty('plus', 'Add your first expense', 'Type an amount and tap a category.', primary('Add expense')) });
+const noBudget = home({ pace: `<div class="hero-line"><span>Spent ₹21,480 this month</span></div>`, top: `<div class="banner"><span style="flex:1">Set a monthly budget to see what’s left to spend.</span><button class="link">Set budget</button></div>` });
+const overBudget = home({ balance: '₹69,530',
+  pace: `<div class="hero-line"><span>Spent ₹36,200</span><span class="hero-label">of ₹35,000</span></div><div class="hero-track"><i style="--used:100%"></i><b style="--today:87%"></b></div><div class="hero-line"><span class="hero-label">27 Dec, 87% of the month</span></div><span class="over">₹1,200 over</span>`,
+  spending: [['Food', 100, '₹9,800'], ['Rent', 92, '₹9,000'], ['Shopping', 81, '₹7,900'], ['Transport', 55, '₹5,400'], ['Bills', 42, '₹4,100']] });
+const skeleton = (width, height = '1rem') => `<div class="skeleton" style="width:${width};height:${height}"></div>`;
+const loading = `<div style="background:var(--color-hero);color:var(--color-on-hero)">${status}</div><div class="hero" role="status" aria-label="Loading your balance" style="display:grid;gap:14px">${skeleton('35%')}${skeleton('60%', '2.5rem')}${skeleton('100%', '12px')}</div><div class="screen" style="padding-top:24px" aria-hidden="true">${skeleton('40%')}${skeleton('100%')}${skeleton('75%')}${skeleton('55%')}${skeleton('30%')}<div style="height:8px"></div>${skeleton('100%', '3rem')}${skeleton('100%', '3rem')}</div>${tabs('home')}`;
+const offline = home({ balance: '₹84,230',
+  pace: `<div class="hero-line"><span>Spent ₹21,500</span><span class="hero-label">of ₹35,000</span></div><div class="hero-track"><i style="--used:61%"></i><b style="--today:58%"></b></div><div class="hero-line"><span class="hero-label">18 Dec, 58% of the month</span><span>₹13,500 left</span></div>`,
+  spending: [['Rent', 100, '₹9,000'], ['Food', 61, '₹5,520'], ['Shopping', 34, '₹3,050'], ['Transport', 30, '₹2,680'], ['Bills', 14, '₹1,250']],
+  top: `<div class="banner" role="status">${icon('clock')}<span>You’re offline. 1 expense is waiting to sync, and it’s already in your totals.</span></div>`, recent: tx('food', 'Tea', 'Waiting to sync', '₹20', '', 'clock') + tx('food', 'Lunch', 'Today, UPI', '₹250') });
+const failed = page('Home', empty('alert', 'We couldn’t load your money', 'Spendly can’t be reached right now. Your data is safe, and you can still add expenses.', primary('Try again')), 'home');
+
+document.getElementById('home').innerHTML =
+  phone('New account', 'One clear action, with no empty charts.', fresh) +
+  phone('No budget set', 'Spending still shows. The budget is a suggestion.', noBudget) +
+  phone('Over budget', 'States the amount in words, without blame.', overBudget) +
+  phone('Over budget, dark', 'The same message at night.', overBudget, 'dark') +
+  phone('Loading', 'The layout appears first, so nothing jumps.', loading) +
+  phone('Offline', 'Totals include what’s waiting.', offline) +
+  phone('Can’t reach Spendly', 'Shown only when nothing is saved on the phone.', failed);
+
+const problem = page('History', `${search('Search name, note or amount')}<div class="banner banner-error">${icon('alert')}<span>1 expense needs attention.</span></div>
+  <div><div class="day"><span>Today</span><span>₹789</span></div>${tx('shopping', 'Book shop', 'Needs attention. Tap to fix', '₹499', 'tx-problem', 'alert')}${tx('food', 'Lunch', 'Food, Savings', '₹250')}${tx('transport', 'Metro', 'Transport, Savings', '₹40')}</div>`, 'history');
+
+document.getElementById('lists').innerHTML =
+  phone('History, empty', '', page('History', empty('history', 'Nothing here yet', 'Expenses, income and transfers will appear here.', primary('Add expense')), 'history')) +
+  phone('No search results', 'Offers a way back instead of a dead end.', page('History', search('birthday cake') + empty('search', 'No matches', 'Nothing matches “birthday cake” in December.', '<button class="btn btn-quiet">Search all dates</button>'), 'history')) +
+  phone('No budgets', '', page('Budgets', empty('budgets', 'Decide what’s enough', 'Set a monthly limit and Spendly will show what’s left each day.', primary('Set a budget')), 'budgets')) +
+  phone('Not enough data', 'Never guesses or invents an insight.', page('Insights', empty('insights', 'Insights need a little history', 'Comparisons appear once you have spending in two different months.', '<button class="btn btn-quiet">See this month</button>'), 'insights'));
+
+const sheet = (title, body) => `${status}<div class="dimmed"><div class="sheet">${`<h3>${title}</h3>`}${body}</div></div>`;
+document.getElementById('sync').innerHTML =
+  phone('Needs attention', 'Found from a banner and from the row itself.', problem) +
+  phone('Fix or delete', 'Says what went wrong, with the field ready to change.', sheet('Fix this expense', `<div style="display:grid;gap:16px"><p style="margin:0">The category “Books” no longer exists. Choose another one to save this expense.</p>${field('Amount', { value: '₹499', inputmode: 'decimal' })}${picker('Category', 'Choose a category')}</div><div class="actions"><button class="btn btn-danger">Delete</button><button class="btn btn-primary">Save</button></div>`)) +
+  phone('Logging out with entries waiting', 'The safe choice is the main button.', sheet('2 expenses haven’t synced', '<p style="margin:0">If you log out now, they stay on this phone and sync the next time you log in here.</p><div class="actions"><button class="btn btn-quiet">Log out anyway</button><button class="btn btn-primary">Sync now</button></div>')) +
+  phone('Logging out, dark', '', sheet('2 expenses haven’t synced', '<p style="margin:0">If you log out now, they stay on this phone and sync the next time you log in here.</p><div class="actions"><button class="btn btn-quiet">Log out anyway</button><button class="btn btn-primary">Sync now</button></div>'), 'dark');
+</script>
+</body>
+</html>

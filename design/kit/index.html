@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tide component kit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../dist/tokens.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Page layout only. Components live in kit.css. */
+header, main { max-width: 1160px; margin: auto; padding: var(--space-xl) max(4vw, var(--space-lg)); }
+header { display: flex; flex-wrap: wrap; gap: var(--space-lg); align-items: end; justify-content: space-between; }
+h1 { font: var(--type-figure); font-size: min(2.5rem, 11vw); letter-spacing: -.03em; margin: 0; }
+h2 { font: var(--type-title); margin: 0 0 var(--space-lg); }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-xxxl); }
+section { min-width: 0; }
+.stack { display: grid; gap: var(--space-lg); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+.columns { height: 150px; }
+.narrow { max-width: 328px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-budgets" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 5"/></symbol>
+<symbol id="i-insights" viewBox="0 0 24 24"><path d="M5 19v-6M12 19V5M19 19v-9"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M7 4v7a2 2 0 0 0 4 0V4M9 13v7M16 20V4c-2 1-3 4-3 8h3"/></symbol>
+<symbol id="i-transport" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M8 17v3M16 17v3"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 5h3l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1"/><circle cx="17" cy="19" r="1"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></symbol>
+<symbol id="i-work" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V5h6v3"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 9h15l-4-4M20 15H5l4 4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.01"/></symbol>
+</defs></svg>
+<header><div><h1>Tide component kit</h1><p class="muted" style="margin:8px 0 0">Every part and state used by Spendly’s screens, with sample data.</p></div>
+<div class="segmented" role="group" aria-label="Theme" id="theme"><button aria-pressed="true" data-t="">Device</button><button aria-pressed="false" data-t="light">Light</button><button aria-pressed="false" data-t="dark">Dark</button></div></header>
+<main>
+<section><h2>Buttons</h2><div class="row"><button class="btn btn-primary">Save</button><button class="btn btn-quiet">Edit</button><button class="btn btn-danger">Delete</button><button class="btn btn-primary" disabled>Disabled</button><button class="btn btn-primary" aria-busy="true">Saving</button></div></section>
+<section><h2>Inputs</h2><div class="stack"><div class="field"><label for="f1">Email</label><input id="f1" type="email" placeholder="you@example.com"></div><div class="field"><label for="f2">Account name</label><input id="f2" value="Savings account"></div><div class="field field-error"><label for="f3">Amount</label><input id="f3" value="12.345" inputmode="decimal" aria-invalid="true" aria-describedby="e3"><span class="field-help" id="e3">Use up to two decimal places.</span></div><div class="field"><label for="f4">Currency</label><input id="f4" value="Indian rupee" disabled></div></div></section>
+<section><h2>Chips and switcher</h2><div class="stack"><div class="chips"><button class="chip" aria-pressed="true">December</button><button class="chip" aria-pressed="false">Category</button><button class="chip" aria-pressed="false">Account</button></div><div><div class="segmented" role="group" aria-label="Type"><button aria-pressed="true">Expense</button><button aria-pressed="false">Income</button></div></div></div></section>
+<section><h2>Transactions</h2><div class="narrow" id="tx"></div></section>
+<section><h2>Categories</h2><div class="cats narrow"><button class="cat is-pressed"><svg class="icon"><use href="#i-food"/></svg>Food</button><button class="cat"><svg class="icon"><use href="#i-transport"/></svg>Transport</button><button class="cat"><svg class="icon"><use href="#i-cart"/></svg>Groceries</button><button class="cat"><svg class="icon"><use href="#i-bag"/></svg>Shopping</button></div></section>
+<section><h2>Budgets</h2><div id="budgets"></div></section>
+<section><h2>Spending by category</h2><div class="bars" id="bars"></div></section>
+<section><h2>Monthly spending</h2><div class="columns" id="cols"></div></section>
+<section><h2>Messages</h2><div class="stack"><div class="toast" role="status">Saved ₹250 to Food<button>Undo</button></div><div class="banner"><svg class="icon"><use href="#i-clock"/></svg><span>You’re offline. New expenses will sync later.</span></div><div class="banner banner-error"><svg class="icon"><use href="#i-alert"/></svg><span>One expense needs attention.</span></div></div></section>
+<section><h2>Empty</h2><div class="empty"><svg class="icon" style="--icon:2.5rem"><use href="#i-history"/></svg><h3>No expenses yet</h3><p>Add your first one. It takes about three seconds.</p><button class="btn btn-primary">Add expense</button></div></section>
+<section><h2>Loading</h2><div class="stack" role="status" aria-label="Loading"><div class="skeleton" style="width:45%;height:2.5rem"></div><div class="skeleton"></div><div class="skeleton" style="width:80%"></div></div></section>
+<section><h2>Sheet</h2><div class="sheet"><h3>Move money</h3><p class="muted" style="margin:0">Moving money between your accounts isn’t counted as spending.</p><div class="actions"><button class="btn btn-quiet">Cancel</button><button class="btn btn-primary">Move ₹2,000</button></div></div></section>
+<section><h2>Dialog</h2><div class="dialog"><h3>Delete this expense?</h3><p class="muted" style="margin:0">₹1,120 at Supermarket will be removed from your totals.</p><div class="actions"><button class="btn btn-quiet">Keep it</button><button class="btn btn-danger">Delete</button></div></div></section>
+<section><h2>Phone navigation</h2><nav class="tabs" aria-label="Phone example"><a href="#" aria-current="page"><svg class="icon"><use href="#i-home"/></svg>Home</a><a href="#"><svg class="icon"><use href="#i-history"/></svg>History</a><a href="#" class="add" aria-label="Add"><svg class="icon"><use href="#i-plus"/></svg></a><a href="#"><svg class="icon"><use href="#i-budgets"/></svg>Budgets</a><a href="#"><svg class="icon"><use href="#i-insights"/></svg>Insights</a></nav></section>
+<section><h2>Web navigation</h2><nav class="sidebar" aria-label="Web example"><a href="#" aria-current="page"><svg class="icon"><use href="#i-home"/></svg>Home</a><a href="#"><svg class="icon"><use href="#i-history"/></svg>History</a><a href="#"><svg class="icon"><use href="#i-budgets"/></svg>Budgets</a><a href="#"><svg class="icon"><use href="#i-insights"/></svg>Insights</a></nav></section>
+</main>
+<script>
+{
+const el=id=>document.getElementById(id), icon=n=>`<svg class="icon"><use href="#i-${n}"/></svg>`;
+const rows=[['food','Lunch','Food','₹250',''],['work','Salary','Income','+₹62,000','tx-income'],['swap','Cash withdrawal','Savings to Cash','₹2,000','tx-transfer'],['food','Tea',icon('clock')+'Waiting to sync','₹20',''],['bag','Book shop',icon('alert')+'Needs attention','₹499','tx-problem'],['cart','Sri Lakshmi Venkateswara Provision Stores and Supermarket Ltd','Groceries','₹99,99,99,999.99','']];
+el('tx').innerHTML=rows.map(r=>`<button class="tx ${r[4]}"><span class="tx-icon">${icon(r[0])}</span><span class="tx-text"><span class="tx-name">${r[1]}</span><span class="tx-note">${r[2]}</span></span><span class="tx-amount">${r[3]}</span></button>`).join('');
+el('budgets').innerHTML=[['Food','₹5,500 of ₹8,000',69,'₹2,500 left'],['Fuel','₹2,400 of ₹3,000',80,'₹600 left, 80% used'],['Rent','₹9,000 of ₹9,000',100,'Fully used'],['Shopping','₹3,050 of ₹3,000',100,'₹50 over','budget-over']].map(b=>`<div class="budget ${b[4]||''}"><div class="budget-head"><b>${b[0]}</b><span>${b[1]}</span></div><div class="budget-track"><i style="--used:${b[2]}%"></i></div><span class="budget-note">${b[3]}</span></div>`).join('');
+el('bars').innerHTML=[['Rent',9000,'₹9,000'],['Food',5500,'₹5,500'],['Shopping',3050,'₹3,050'],['Transport',2680,'₹2,680'],['Bills',1250,'₹1,250']].map(b=>`<span>${b[0]}</span><i style="--size:${b[1]/90}%"></i><b>${b[2]}</b>`).join('');
+el('cols').innerHTML=[['Jul',29.4],['Aug',31.2],['Sep',33.8],['Oct',30.1],['Nov',32.6],['Dec',21.5]].map((c,i)=>`<div class="${i===5?'is-current':''}">₹${c[1]}k<i style="--size:${c[1]*2.8}px"></i>${c[0]}</div>`).join('');
+el('theme').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t)document.documentElement.dataset.theme=b.dataset.t;else delete document.documentElement.dataset.theme;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===b)};
+document.addEventListener('click',e=>{if(e.target.closest('nav a'))e.preventDefault()});
+}
+</script>
+</body>
+</html>

@@ -11,3 +11,7 @@
 Thumbs.db
 .idea/
 .vscode/
+
+# Installed packages and generated files
+node_modules/
+design/dist/
