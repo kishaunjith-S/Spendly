@@ -78,12 +78,13 @@ docs/design-system.md            rules for using it all
 **Files:** create `package.json`, `design/package.json`, `design/src/colors.js`, `design/src/contrast.js`, `design/test/colors.test.js`.
 
 **Interfaces:**
-- Produces: `contrastRatio(hexA: string, hexB: string): number` and `colors: { light: Theme, dark: Theme }`, where each `Theme` has the 14 names below.
+- Produces: `contrastRatio(hexA: string, hexB: string): number` and `colors: { light: Theme, dark: Theme }`, where each `Theme` has the 15 names below.
 
 | Name | Light | Dark | Used for |
 |---|---|---|---|
 | `bg` | `#FFFFFF` | `#0A1226` | Screen background |
 | `surface` | `#EEF1F8` | `#18244A` | Chips, inputs, icon tiles |
+| `raised` | `#FFFFFF` | `#141F3D` | Sheets and dialogs (added in Task 5) |
 | `canvas` | `#E7EBF4` | `#0A1226` | Web page background |
 | `hero` | `#0E1B3D` | `#141F3D` | Home header |
 | `text` | `#0E1B3D` | `#EEF2FB` | Main text |
@@ -119,7 +120,7 @@ test('mint on white is too weak for text', () => {
 for (const [name, theme] of Object.entries(colors)) {
   test(`${name}: text is readable on every surface`, () => {
     for (const text of ['text', 'textMuted', 'positive', 'alert'])
-      for (const back of ['bg', 'surface', 'canvas'])
+      for (const back of ['bg', 'surface', 'raised', 'canvas'])
         assert.ok(contrastRatio(theme[text], theme[back]) >= 4.5, `${text} on ${back}`);
     assert.ok(contrastRatio(theme.onHero, theme.hero) >= 4.5);
     assert.ok(contrastRatio(theme.onHeroMuted, theme.hero) >= 4.5);
@@ -130,6 +131,7 @@ for (const [name, theme] of Object.entries(colors)) {
     assert.ok(contrastRatio(theme.chart, theme.bg) >= 3);
     assert.ok(contrastRatio(theme.control, theme.bg) >= 3);
     assert.ok(contrastRatio(theme.control, theme.surface) >= 3);
+    assert.ok(contrastRatio(theme.control, theme.raised) >= 3);
   });
 }
 
@@ -288,7 +290,7 @@ for (const bad of [250, null, undefined, '', '1,000', '1.234', 'abc', '1e5', ' 5
 | Message | `.toast`, `.banner`, `.empty`, `.skeleton` | Undo, offline, error, loading |
 | Navigation | `.tabs`, `.sidebar` | Current page |
 
-- [ ] **Step 1 (You): Write the failing test.** It keeps every colour in one place.
+- [x] **Step 1 (You): Write the failing test.** It keeps every colour in one place.
 
 ```js
 import test from 'node:test';
@@ -313,14 +315,14 @@ test('motion is reduced when the user asks', () => {
 });
 ```
 
-- [ ] **Step 2 (You): Build the button and transaction row.** These two teach most of the pattern: states, spacing, and what gives way when space runs out.
-- [ ] **Step 3 (Mentor): Build the remaining components** in the same style, explaining each new CSS idea.
-- [ ] **Step 4: Check in the browser** in light and dark:
+- [x] **Step 2 (You): Build the button and transaction row.** These two teach most of the pattern: states, spacing, and what gives way when space runs out.
+- [x] **Step 3 (Mentor): Build the remaining components** in the same style, explaining each new CSS idea.
+- [x] **Step 4: Check in the browser** in light and dark:
   - Keyboard focus is visible on every control, and controls are at least 44 by 44.
   - A 60-character merchant beside `₹99,99,99,999.99` shortens the name and shows the whole amount at 360 pixels wide.
   - Text enlarged to 200% doesn't overlap.
   - Over budget is clear in greyscale, because it also says "₹50 over".
-- [ ] **Step 5: Run all tests, then commit:** `feat: add Tide component kit`
+- [x] **Step 5: Run all tests, then commit:** `feat: add Tide component kit`
 
 ### Task 6: Sign-in and first-time setup screens
 

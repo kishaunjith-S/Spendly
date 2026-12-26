@@ -5,6 +5,7 @@ export const colors = {
   light: {
     bg: '#FFFFFF',
     surface: '#EEF1F8',
+    raised: '#FFFFFF', // sheets and dialogs
     canvas: '#E7EBF4',
     hero: '#0E1B3D',
     text: '#0E1B3D',
@@ -21,6 +22,7 @@ export const colors = {
   dark: {
     bg: '#0A1226',
     surface: '#18244A',
+    raised: '#141F3D',
     canvas: '#0A1226',
     hero: '#141F3D',
     text: '#EEF2FB',

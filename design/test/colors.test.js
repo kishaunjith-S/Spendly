@@ -15,7 +15,7 @@ test('mint on white is too weak for text', () => {
 for (const [name, theme] of Object.entries(colors)) {
   test(`${name}: text is readable on every surface`, () => {
     for (const text of ['text', 'textMuted', 'positive', 'alert'])
-      for (const back of ['bg', 'surface', 'canvas'])
+      for (const back of ['bg', 'surface', 'raised', 'canvas'])
         assert.ok(contrastRatio(theme[text], theme[back]) >= 4.5, `${text} on ${back}`);
     assert.ok(contrastRatio(theme.onHero, theme.hero) >= 4.5);
     assert.ok(contrastRatio(theme.onHeroMuted, theme.hero) >= 4.5);
@@ -26,6 +26,7 @@ for (const [name, theme] of Object.entries(colors)) {
     assert.ok(contrastRatio(theme.chart, theme.bg) >= 3);
     assert.ok(contrastRatio(theme.control, theme.bg) >= 3);
     assert.ok(contrastRatio(theme.control, theme.surface) >= 3);
+    assert.ok(contrastRatio(theme.control, theme.raised) >= 3);
   });
 }
 

@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 2. Design system |
-| Status | Tasks 1–4 of 10 complete |
-| Next task | Phase 2, Task 5: Component kit |
+| Status | Tasks 1–5 of 10 complete |
+| Next task | Phase 2, Task 6: Sign-in and first-time setup screens |
 
 ## Completed
 
@@ -35,4 +35,10 @@ None yet.
 
 ## Technical debt and bugs
 
-None yet. No application code exists.
+No known bugs. No application code exists yet, only the design package.
+
+## Viewing the design pages
+
+1. `npm run build -w design`
+2. `python -m http.server 4173 --bind 127.0.0.1 --directory design`
+3. Open `http://localhost:4173/kit/`
