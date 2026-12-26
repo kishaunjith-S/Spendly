@@ -20,17 +20,19 @@ public class UserService {
     private final PasswordRules passwordRules;
     private final TokenService tokens;
     private final CodeService codes;
+    private final app.spendly.account.AccountService accounts;
     private final Clock clock;
     // Checked when the email is unknown, so a wrong email takes as long as a wrong password.
     private final String dummyHash;
 
     UserService(UserRepository users, PasswordEncoder passwords, PasswordRules passwordRules, TokenService tokens,
-            CodeService codes, Clock clock) {
+            CodeService codes, app.spendly.account.AccountService accounts, Clock clock) {
         this.users = users;
         this.passwords = passwords;
         this.passwordRules = passwordRules;
         this.tokens = tokens;
         this.codes = codes;
+        this.accounts = accounts;
         this.clock = clock;
         this.dummyHash = passwords.encode(UUID.randomUUID().toString());
     }
@@ -43,6 +45,7 @@ public class UserService {
         passwordRules.check("password", password);
         if (users.existsByEmail(normalized)) throw new ApiException(ApiProblem.EMAIL_TAKEN);
         var user = users.save(new User(normalized, passwords.encode(password), name.trim(), clock.instant()));
+        accounts.createDefaultCash(user.getId(), java.time.ZoneId.of(user.getTimeZone()));
         codes.issue(user, OneTimeCode.Purpose.verify_email);
         return new Login(user, tokens.issue(user.getId()));
     }

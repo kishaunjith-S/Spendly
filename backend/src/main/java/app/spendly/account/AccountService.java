@@ -1,0 +1,119 @@
+package app.spendly.account;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import app.spendly.common.ApiException;
+import app.spendly.common.ApiProblem;
+import app.spendly.common.FieldProblem;
+
+/** Accounts and their balances. Every method takes the owner, so nobody reaches another's accounts. */
+@Service
+public class AccountService {
+
+    /** Nobody else's ID: used when checking a new account's name against all open accounts. */
+    private static final UUID NO_ACCOUNT = new UUID(0, 0);
+    private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
+
+    private final AccountRepository accounts;
+    private final Clock clock;
+
+    AccountService(AccountRepository accounts, Clock clock) {
+        this.accounts = accounts;
+        this.clock = clock;
+    }
+
+    record Details(String name, String type, BigDecimal openingBalance, LocalDate openingDate) {}
+
+    record Totals(List<Account> accounts, BigDecimal total, BigDecimal cardDues) {}
+
+    /** Called once, when someone registers: Cash at ₹0 from today in their time zone. */
+    @Transactional
+    public void createDefaultCash(UUID userId, ZoneId zone) {
+        accounts.save(new Account(userId, "Cash", "cash", ZERO, LocalDate.now(clock.withZone(zone)), true, clock.instant()));
+    }
+
+    @Transactional(readOnly = true)
+    Totals list(UUID userId, boolean includeArchived) {
+        var all = accounts.findByUserIdOrderByCreatedAtAsc(userId);
+        var open = all.stream().filter(a -> !a.isArchived()).toList();
+        var total = open.stream().map(this::balanceOf).reduce(ZERO, BigDecimal::add);
+        var cardDues = open.stream().filter(a -> a.getType().equals("credit_card")).map(this::balanceOf)
+                .reduce(ZERO, BigDecimal::add);
+        return new Totals(includeArchived ? all : open, total, cardDues);
+    }
+
+    @Transactional(readOnly = true)
+    Account get(UUID userId, UUID accountId) {
+        return accounts.findByIdAndUserId(accountId, userId).orElseThrow(() -> new ApiException(ApiProblem.NOT_FOUND));
+    }
+
+    @Transactional
+    Account create(UUID userId, ZoneId zone, Details details) {
+        var clean = check(userId, zone, details, NO_ACCOUNT);
+        return accounts.save(new Account(userId, clean.name(), clean.type(), clean.openingBalance(), clean.openingDate(),
+                false, clock.instant()));
+    }
+
+    @Transactional
+    Account update(UUID userId, ZoneId zone, UUID accountId, long version, Details details) {
+        var account = get(userId, accountId);
+        if (account.getVersion() != version) throw new ApiException(ApiProblem.CONFLICT);
+        if (account.isDefaultCash() && !details.type().equals("cash")) {
+            throw new FieldProblem("type", "This is your main Cash account, so it stays a cash account.");
+        }
+        var clean = check(userId, zone, details, accountId);
+        account.change(clean.name(), clean.type(), clean.openingBalance(), clean.openingDate(), clock.instant());
+        return account;
+    }
+
+    @Transactional
+    Account archive(UUID userId, UUID accountId) {
+        var account = get(userId, accountId);
+        if (account.isDefaultCash()) throw new ApiException(ApiProblem.CANNOT_ARCHIVE);
+        if (balanceOf(account).signum() != 0) throw new ApiException(ApiProblem.BALANCE_NOT_ZERO);
+        if (!account.isArchived()) account.archive(clock.instant());
+        return account;
+    }
+
+    @Transactional
+    Account restore(UUID userId, UUID accountId) {
+        var account = get(userId, accountId);
+        if (account.isArchived()) {
+            if (accounts.openNameTaken(userId, account.getName(), accountId)) throw new ApiException(ApiProblem.NAME_TAKEN);
+            account.restore(clock.instant());
+        }
+        return account;
+    }
+
+    /** Opening balance plus entries from the opening date. Phase 5 has no entries yet. */
+    BigDecimal balanceOf(Account account) {
+        return account.getOpeningBalance();
+    }
+
+    boolean canArchive(Account account) {
+        return !account.isDefaultCash() && balanceOf(account).signum() == 0;
+    }
+
+    private Details check(UUID userId, ZoneId zone, Details details, UUID exceptId) {
+        var name = details.name().trim();
+        if (accounts.openNameTaken(userId, name, exceptId)) {
+            throw new FieldProblem("name", "You already have an account called this. Choose another name.");
+        }
+        // A day's allowance, so someone just past midnight elsewhere isn't refused.
+        if (details.openingDate().isAfter(LocalDate.now(clock.withZone(zone)).plusDays(1))) {
+            throw new FieldProblem("openingDate", "The starting date can't be in the future.");
+        }
+        // Validation already allows at most 2 decimal places, so this never rounds.
+        return new Details(name, details.type(), details.openingBalance().setScale(2, RoundingMode.UNNECESSARY),
+                details.openingDate());
+    }
+}
