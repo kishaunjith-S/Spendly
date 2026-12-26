@@ -31,7 +31,11 @@ public abstract class ApiTestBase {
         registry.add("DATABASE_URL", POSTGRES::getJdbcUrl);
         registry.add("DATABASE_USER", POSTGRES::getUsername);
         registry.add("DATABASE_PASSWORD", POSTGRES::getPassword);
+        registry.add("JWT_SECRET", () -> TEST_JWT_SECRET);
     }
+
+    /** A test-only signing key. Real keys come from the environment and are never committed. */
+    public static final String TEST_JWT_SECRET = "test-only-signing-key-0123456789-abcdefghij";
 
     @Value("${local.server.port}")
     int port;
@@ -45,6 +49,27 @@ public abstract class ApiTestBase {
     protected HttpResponse<String> send(HttpRequest.Builder request, String... headers) throws Exception {
         if (headers.length > 0) request.headers(headers);
         return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    protected HttpResponse<String> post(String path, String json, String... headers) throws Exception {
+        return send(HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json)), headers);
+    }
+
+    protected HttpResponse<String> method(String method, String path, String json, String... headers) throws Exception {
+        var body = json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json);
+        var request = HttpRequest.newBuilder(uri(path)).method(method, body);
+        if (json != null) request.header("Content-Type", "application/json");
+        return send(request, headers);
+    }
+
+    /** An email no other test uses, since all tests share one database. */
+    protected static String uniqueEmail() {
+        return "user-" + java.util.UUID.randomUUID() + "@example.test";
+    }
+
+    protected static String bearer(String accessToken) {
+        return "Bearer " + accessToken;
     }
 
     protected URI uri(String path) {

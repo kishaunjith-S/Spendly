@@ -1,5 +1,6 @@
 package app.spendly.common;
 
+import java.util.List;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,6 +56,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (problem == ApiProblem.INTERNAL) log.error("Request failed", ex);
         return ResponseEntity.status(problem.status()).headers(headers)
                 .body(Problems.of(problem, servlet(request)));
+    }
+
+    @ExceptionHandler(ApiException.class)
+    ResponseEntity<Object> known(ApiException ex, HttpServletRequest request) {
+        return respond(Problems.of(ex.problem(), request));
+    }
+
+    @ExceptionHandler(FieldProblem.class)
+    ResponseEntity<Object> field(FieldProblem ex, HttpServletRequest request) {
+        return respond(Problems.validation(List.of(Map.of("field", ex.field(), "message", ex.getMessage())), request));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

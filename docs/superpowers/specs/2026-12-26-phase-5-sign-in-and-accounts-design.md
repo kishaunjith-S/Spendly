@@ -1,6 +1,6 @@
 # Spendly: Phase 5 design, sign-in and accounts
 
-Status: draft, waiting for the owner's approval
+Status: approved by the owner on 26 December 2026
 Date: 26 December 2026
 Builds on: [Phase 1 design](2026-12-26-spendly-phase-1-design.md) (sections 4, 7, 8 and 9), [Phase 2 screens](../../../design/screens/), [Phase 3](2026-12-26-phase-3-backend-foundation-design.md) and [Phase 4](2026-12-26-phase-4-mobile-foundation-design.md) designs
 

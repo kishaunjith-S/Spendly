@@ -24,8 +24,8 @@ import app.spendly.common.RequestIds;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Everything is refused unless it's listed here. Phase 5 adds login; until then only the
- * health check, and the API documentation when it's switched on, are open.
+ * Everything is refused unless it's listed here. Open without a login: the health
+ * check, the sign-in endpoints under /api/v1/auth, and the API documentation when it's switched on.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
@@ -39,10 +39,17 @@ class SecurityConfig {
         return http
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
+                    // Registering, logging in and resetting a password happen before there's a login.
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/**").permitAll();
                     if (apiDocsEnabled) auth.requestMatchers(HttpMethod.GET, API_DOCS).permitAll();
                     auth.anyRequest().authenticated();
                 })
                 .cors(cors -> cors.configurationSource(corsFor(allowedOrigins)))
+                // "Authorization: Bearer <access token>" logs the request in. A bad or expired token gets 401.
+                .oauth2ResourceServer(oauth -> oauth
+                        .jwt(jwt -> {})
+                        .authenticationEntryPoint((request, response, ex) ->
+                                write(json, request, response, ApiProblem.UNAUTHENTICATED)))
                 .headers(headers -> headers.referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER)))
                 // No sessions or cookies yet, so there's nothing for CSRF protection to protect.
                 .csrf(csrf -> csrf.disable())

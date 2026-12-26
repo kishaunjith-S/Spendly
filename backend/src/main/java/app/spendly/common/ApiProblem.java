@@ -24,6 +24,14 @@ public enum ApiProblem {
             "Reload to get the latest version, then try again."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "unsupported_media_type", "Send JSON",
             "Send the request body as application/json."),
+    INVALID_LOGIN(HttpStatus.UNAUTHORIZED, "invalid_login", "Wrong email or password",
+            "Check both and try again."),
+    EMAIL_TAKEN(HttpStatus.CONFLICT, "email_taken", "This email already has an account",
+            "Log in instead, or reset your password if you've forgotten it."),
+    INVALID_CODE(HttpStatus.BAD_REQUEST, "invalid_code", "That code didn't work",
+            "Check the code, or ask for a new one. Codes last 15 minutes."),
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "too_many_requests", "Too many tries",
+            "Please wait a little, then try again."),
     INTERNAL(HttpStatus.INTERNAL_SERVER_ERROR, "internal", "Something went wrong on our side",
             "Please try again. If it keeps happening, quote the request ID.");
 
