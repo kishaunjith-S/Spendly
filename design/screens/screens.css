@@ -23,3 +23,12 @@
 .back .icon { display: block; }
 .link { min-width: 44px; min-height: 44px; padding: 0; background: none; border: 0; font: var(--type-strong); text-decoration: underline; text-underline-offset: 4px; }
 .bottom { display: grid; gap: var(--space-sm); margin-top: auto; text-align: center; }
+
+.amount { text-align: center; font: var(--type-entry); font-size: min(3.5rem, 17vw); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-sm); }
+.topbar .link { text-decoration: none; }
+.home-title { display: block; margin-bottom: var(--space-md); font: var(--type-strong); }
+.quick-cats { grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: auto; }
+.keys button { min-height: 48px; background: none; border: 0; border-radius: var(--radius-md); font-size: 1.5rem; font-weight: 500; }
+.dimmed { flex: 1; display: flex; flex-direction: column; justify-content: end; background: color-mix(in srgb, black 45%, var(--color-bg)); }

@@ -349,27 +349,27 @@ test('motion is reduced when the user asks', () => {
   - Archiving is offered only at a zero balance, with the reason shown otherwise.
   - Delete account lists what is removed, offers CSV export first, and asks for the password.
   - Export offers this month, a custom range, and the financial year from April to March.
-- [ ] **Step 3 (You): Review** by describing each tap needed to move ₹2,000 from Savings to Cash.
-- [ ] **Step 4: Commit after approval:** `docs: add money management screens`
+- [x] **Step 3 (You): Review** by describing each tap needed to move ₹2,000 from Savings to Cash.
+- [x] **Step 4: Commit after approval:** `docs: add money management screens`
 
 ### Task 8: Empty, loading, offline and error states
 
 **Files:** create `design/screens/states.html`.
 
-- [ ] **Step 1 (Mentor): Draw:**
+- [x] **Step 1 (Mentor): Draw:**
   - Home for a new user, with no budget, over budget, loading, and offline.
   - History when empty, with no search results, and with an entry that needs attention.
   - Budgets with none set, and Insights without enough data.
   - The fix sheet for a rejected entry, and the logout warning with entries waiting.
-- [ ] **Step 2: Check the content.**
+- [x] **Step 2: Check the content.**
   - New Home invites the first expense and shows no empty charts.
   - No budget shows total spending and "Set a monthly budget".
   - Over budget shows the amount over, not a negative daily amount.
   - A rejected entry says what is wrong and offers "Fix" and "Delete".
   - Logout says how many entries haven't synced.
   - Every error says what happened and what to do next.
-- [ ] **Step 3 (You): Review** by finding any state that leaves the user stuck.
-- [ ] **Step 4: Commit after approval:** `docs: add empty, offline and error states`
+- [x] **Step 3 (You): Review** by finding any state that leaves the user stuck.
+- [x] **Step 4: Commit after approval:** `docs: add empty, offline and error states`
 
 ### Task 9: Web app and landing page
 

@@ -13,6 +13,10 @@ const PATHS = {
   groceries: '<path d="M3 5h3l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1"/><circle cx="17" cy="19" r="1"/>',
   shopping: '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>',
+  more: '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
+  work: '<rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V5h6v3"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -80,6 +84,32 @@ export const tabs = (current) =>
       ? `<a class="add" href="#" aria-label="Add">${icon(name)}</a>`
       : `<a href="#"${name === current ? ' aria-current="page"' : ''}>${icon(name)}${label}</a>`)
     .join('')}</nav>`;
+
+export const tx = (image, name, note, amount, kind = '', noteIcon = '') =>
+  `<button type="button" class="tx ${kind}"><span class="tx-icon">${icon(image)}</span><span class="tx-text"><span class="tx-name">${name}</span><span class="tx-note">${noteIcon ? icon(noteIcon) : ''}${note}</span></span><span class="tx-amount">${amount}</span></button>`;
+
+/** Horizontal bars. Rows are [name, size from 0 to 100, amount]. */
+export const bars = (rows) =>
+  `<div class="bars">${rows.map(([name, size, amount]) => `<span>${name}</span><i style="--size:${size}%"></i><b>${amount}</b>`).join('')}</div>`;
+
+export const SPENDING = [['Rent', 100, '₹9,000'], ['Food', 61, '₹5,500'], ['Shopping', 34, '₹3,050'], ['Transport', 30, '₹2,680'], ['Bills', 14, '₹1,250']];
+
+const RECENT = tx('food', 'Lunch', 'Today, UPI', '₹250') + tx('transport', 'Metro', 'Today, UPI', '₹40');
+
+const PACE = `<div class="hero-line"><span>Spent ₹21,480</span><span class="hero-label">of ₹35,000</span></div><div class="hero-track"><i style="--used:61%"></i><b style="--today:58%"></b></div><div class="hero-line"><span class="hero-label">18 Dec, 58% of the month</span><span>₹13,520 left</span></div>`;
+
+/** Phone Home screen. Pass different parts to show other states. */
+export const home = ({ balance = '₹84,250', pace = PACE, spending = SPENDING, recent = RECENT, top = '', body } = {}) =>
+  `<div style="background:var(--color-hero);color:var(--color-on-hero)">${status}</div>
+  <div class="hero"><div class="hero-line" style="flex-wrap:nowrap"><div><div class="hero-label">Total balance</div><div class="hero-balance">${balance}</div></div><button type="button" class="icon-button" aria-label="Profile and settings">${icon('person')}</button></div><div style="margin-top:14px">${pace}</div></div>
+  <div class="screen" style="padding-top:16px">${top}${body ?? `<div><b class="home-title">Where it went</b>${bars(spending)}</div><div><b class="home-title" style="margin-bottom:0">Recent</b>${recent}</div>`}</div>${tabs('home')}`;
+
+/** Phone quick add screen. */
+export const quickAdd = () =>
+  `${status}<div class="screen" style="gap:12px;padding-bottom:12px"><div class="topbar"><button type="button" class="link">Cancel</button>${segmented('Type', ['Expense', 'Income'])}<button type="button" class="link">More</button></div>
+  <div class="amount">₹250</div><div class="chips" style="justify-content:center"><button type="button" class="chip">Savings account</button><button type="button" class="chip">Today</button></div>
+  <p class="muted" style="text-align:center">Tap a category to save</p><div class="cats quick-cats">${[['food', 'Food'], ['transport', 'Transport'], ['groceries', 'Groceries'], ['shopping', 'Shopping'], ['fuel', 'Fuel'], ['bills', 'Bills'], ['home', 'Rent'], ['more', 'More']].map(([name, label], index) => `<button type="button" class="cat ${index ? '' : 'is-pressed'}">${icon(name)}${label}</button>`).join('')}</div>
+  <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'].map((key) => `<button type="button">${key}</button>`).join('')}<button type="button" aria-label="Delete last digit">⌫</button></div></div>`;
 
 document.addEventListener('click', (event) => {
   if (event.target.closest('a[href="#"]')) event.preventDefault();

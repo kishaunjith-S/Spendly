@@ -123,6 +123,18 @@ a { color: inherit; text-underline-offset: 3px; }
 .budget-over .budget-track i { background: var(--color-alert); }
 .budget-over .budget-note { color: var(--color-alert); }
 
+/* Home header: balance, and spending against the month */
+.hero { padding: var(--space-md) 20px var(--space-xl); background: var(--color-hero); color: var(--color-on-hero); }
+.hero-label { color: var(--color-on-hero-muted); }
+.hero-balance { font: var(--type-figure); font-size: min(2.5rem, 13vw); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.hero-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-md); font-variant-numeric: tabular-nums; }
+.hero-track { position: relative; height: 12px; margin: var(--space-sm) 0; background: color-mix(in srgb, var(--color-on-hero) 18%, var(--color-hero)); border-radius: var(--radius-pill); }
+.hero-track i { display: block; width: var(--used); height: 100%; background: var(--color-action); border-radius: inherit; }
+.hero-track b { position: absolute; top: -4px; bottom: -4px; left: var(--today); width: 2px; background: var(--color-on-hero); }
+.hero .icon-button { background: color-mix(in srgb, var(--color-on-hero) 12%, var(--color-hero)); }
+.hero :focus-visible { outline-color: var(--color-on-hero); }
+.icon-button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; background: var(--color-surface); border: 0; border-radius: var(--radius-pill); }
+
 /* Charts */
 .bars { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-sm) var(--space-md); align-items: center; margin: 0; }
 .bars i { height: 9px; width: var(--size); min-width: 4px; background: var(--color-chart); border-radius: var(--radius-pill); }
