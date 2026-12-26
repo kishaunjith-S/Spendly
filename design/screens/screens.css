@@ -1,0 +1,25 @@
+/* Layout for the mockup pages: page headings, phone frames and captions. Not used by the apps. */
+
+.page-head, .group { padding: var(--space-xxxl) max(4vw, var(--space-lg)); }
+.page-head { padding-bottom: 0; max-width: 820px; }
+.page-head h1 { margin: 0 0 var(--space-sm); font: var(--type-figure); letter-spacing: -0.03em; }
+.page-head p { margin: 0; }
+.group h2 { margin: 0 0 var(--space-xl); font: var(--type-title); letter-spacing: -0.02em; }
+.group:nth-of-type(even) { background: var(--color-surface); }
+.phones { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--space-xxxl) var(--space-xl); }
+.phones figure { margin: 0; width: 100%; max-width: 340px; }
+.phones figcaption { padding: var(--space-md) var(--space-sm) 0; color: var(--color-text-muted); }
+.phones figcaption b { display: block; color: var(--color-text); font: var(--type-strong); }
+
+.phone {
+  position: relative; display: flex; flex-direction: column; min-height: 690px; overflow: hidden;
+  background: var(--color-bg); color: var(--color-text); border: 8px solid black; border-radius: 42px;
+}
+.status { display: flex; justify-content: space-between; padding: 10px 24px 6px; font: var(--type-label); font-weight: 600; }
+.screen { display: flex; flex-direction: column; flex: 1; gap: var(--space-lg); padding: var(--space-sm) 20px var(--space-xl); }
+.screen > h3 { margin: 0; font: var(--type-title); letter-spacing: -0.02em; }
+.screen > p { margin: 0; }
+.back { align-self: start; min-width: 44px; min-height: 44px; margin-left: -10px; padding: 10px; background: none; border: 0; }
+.back .icon { display: block; }
+.link { min-height: 44px; padding: 0; background: none; border: 0; font: var(--type-strong); text-decoration: underline; text-underline-offset: 4px; }
+.bottom { display: grid; gap: var(--space-sm); margin-top: auto; text-align: center; }

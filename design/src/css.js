@@ -39,8 +39,9 @@ export function toCss() {
     block(':root', [...light, ...sizes]),
     // Follow the device, unless the user has chosen light.
     `@media (prefers-color-scheme: dark) {\n${block(':root:not([data-theme="light"])', dark)}\n}`,
-    // The user has chosen dark.
-    block(':root[data-theme="dark"]', dark),
+    // The user has chosen a theme, or one part of a page sets its own.
+    block('[data-theme="light"]', light),
+    block(':root[data-theme="dark"], [data-theme="dark"]', dark),
     '',
   ].join('\n\n');
 }

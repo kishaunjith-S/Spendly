@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign-in and setup screens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../dist/tokens.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="screens.css">
+<style>
+.welcome { display: flex; flex: 1; flex-direction: column; background: var(--color-hero); color: var(--color-on-hero); }
+.welcome .screen { gap: var(--space-md); }
+.welcome h3 { font: var(--type-figure); font-size: min(2.25rem, 13vw); line-height: 1.1; letter-spacing: -.035em; }
+.welcome p { color: var(--color-on-hero-muted); }
+.welcome .btn-quiet { background: color-mix(in srgb, var(--color-on-hero) 12%, var(--color-hero)); color: var(--color-on-hero); }
+.logo { display: flex; align-items: center; gap: 10px; font: var(--type-title); letter-spacing: -.03em; }
+.logo img { width: 36px; height: 36px; border-radius: 10px; }
+.peek { margin: var(--space-md) 0 auto; padding: var(--space-lg); background: var(--color-bg); color: var(--color-text); border-radius: var(--radius-sheet); text-align: center; }
+.peek b { display: block; margin-bottom: var(--space-md); font: var(--type-figure); letter-spacing: -.03em; }
+.peek .cats { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); }
+.sent { display: grid; place-items: center; width: 64px; height: 64px; background: var(--color-surface); border-radius: var(--radius-lg); --icon: 2rem; }
+.confirm { display: grid; justify-items: start; gap: 0; }
+.confirm p { margin: 0; }
+.between { display: flex; align-items: center; justify-content: space-between; }
+.profile { display: grid; place-items: center; width: 44px; height: 44px; background: var(--color-surface); border: 0; border-radius: var(--radius-pill); }
+</style>
+</head>
+<body>
+<header class="page-head"><h1>Sign-in and setup</h1><p class="muted">From first opening Spendly to being ready to record an expense. Names and figures are sample data.</p></header>
+<section class="group"><h2>New to Spendly</h2><div class="phones" id="new"></div></section>
+<section class="group"><h2>Coming back</h2><div class="phones" id="returning"></div></section>
+<script type="module">
+import { back, field, icon, phone, screen, status, tabs } from './parts.js';
+
+const email = (options = {}) => field('Email', { type: 'email', value: 'meera@example.com', autocomplete: 'off', ...options });
+const password = (label, options = {}) => field(label, { type: 'password', value: 'sample-text', autocomplete: 'off', ...options });
+
+const welcome = `<div class="welcome">${status}<div class="screen">
+  <div class="logo"><img src="../logo/icon.svg" alt="">Spendly</div>
+  <h3>Know your money. Own your spending.</h3>
+  <p>Record an expense in seconds, even offline.</p>
+  <div class="peek" aria-hidden="true"><b>₹250</b><div class="cats"><span class="cat is-pressed">${icon('food')}Food</span><span class="cat">${icon('transport')}Transport</span><span class="cat">${icon('groceries')}Groceries</span><span class="cat">${icon('shopping')}Shopping</span></div></div>
+  <div class="bottom"><button class="btn btn-primary">Create account</button><button class="btn btn-quiet">Log in</button></div></div></div>`;
+
+const register = screen(`${back}<h3>Create your account</h3>
+  ${field('Name', { value: 'Meera', autocomplete: 'off' })}${email()}${password('Password', { help: 'At least 10 characters. A few unrelated words work well.' })}
+  <div class="bottom"><button class="btn btn-primary">Create account</button><p class="muted">By continuing, you agree to the <a href="#">Terms</a> and <a href="#">Privacy policy</a>.</p></div>`);
+
+const balances = screen(`<h3>What do you have today?</h3><p class="muted">This gives Spendly a starting point. You can change it later.</p>
+  ${field('In your bank', { value: '₹18,500', inputmode: 'decimal' })}${field('In cash', { placeholder: '₹0', inputmode: 'decimal', help: 'A rough figure is fine.' })}
+  <p class="muted">Have a credit card or another account? Add it any time from Accounts.</p>
+  <div class="bottom"><button class="btn btn-primary">Start tracking</button><button class="link">Skip for now</button></div>`);
+
+const ready = `${screen(`<div class="between"><h3 style="margin:0;font:var(--type-title)">Home</h3><button class="profile" aria-label="Profile and settings">${icon('person')}</button></div>
+  <div class="banner">${icon('mail')}<div class="confirm"><p>Confirm your email so you can recover your account. We sent a link to meera@example.com.</p><button class="link">Send it again</button></div></div>
+  <div><span class="muted">Total balance</span><div style="font:var(--type-figure);letter-spacing:-.03em">₹18,500</div></div>
+  <div class="empty" style="margin-block:auto"><h3>Ready when you are</h3><p>Add your first expense. It takes about three seconds.</p><button class="btn btn-primary">Add expense</button></div>`)}${tabs('home')}`;
+
+const login = (failed) => screen(`${back}<h3>Welcome back</h3>
+  ${failed ? `<div class="banner banner-error" role="alert">${icon('alert')}<span>That email and password don’t match.</span></div>` : ''}
+  ${email()}${password('Password')}<button class="link" style="align-self:start">Forgot your password?</button>
+  <div class="bottom"><button class="btn btn-primary">Log in</button><p class="muted">New to Spendly? <a href="#">Create an account</a></p></div>`);
+
+const forgot = screen(`${back}<h3>Reset your password</h3><p class="muted">Enter your email and we’ll send you a link.</p>${email()}
+  <div class="bottom"><button class="btn btn-primary">Send link</button></div>`);
+
+const sent = screen(`${back}<div class="sent">${icon('mail')}</div><h3>Check your email</h3><p>If that email has an account, we’ve sent a link. It works once and expires in 30 minutes.</p><p class="muted">Nothing there? Check your spam folder, or try again in a minute.</p>
+  <div class="bottom"><button class="btn btn-quiet">Send again</button><button class="link">Back to log in</button></div>`);
+
+const renew = screen(`<h3 style="margin-top:52px">Choose a new password</h3>${password('New password', { help: 'At least 10 characters.' })}
+  <p class="muted">For your safety, this logs you out on every device.</p><div class="bottom"><button class="btn btn-primary">Save and log in</button></div>`);
+
+document.getElementById('new').innerHTML =
+  phone('Welcome', 'Shows the main idea before asking for anything.', welcome) +
+  phone('Create account', 'Three fields, with no phone number and no bank details.', register) +
+  phone('Starting balances', 'Both amounts are optional.', balances) +
+  phone('Ready to use', 'The app works straight away. Confirming the email can wait.', ready);
+document.getElementById('returning').innerHTML =
+  phone('Log in', 'The usual case.', login(false)) +
+  phone('Wrong details, dark', 'Never says which part was wrong.', login(true), 'dark') +
+  phone('Forgot password', 'Asks only for the email.', forgot) +
+  phone('Link sent', 'Says the same thing whether or not the account exists.', sent) +
+  phone('New password', 'Opened from the email link.', renew);
+</script>
+</body>
+</html>

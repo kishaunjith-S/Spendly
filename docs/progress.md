@@ -5,7 +5,7 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 2. Design system |
-| Status | Tasks 1–5 of 10 complete |
+| Status | Tasks 1–5 of 10 complete; Task 6 drawn, awaiting the owner's review |
 | Next task | Phase 2, Task 6: Sign-in and first-time setup screens |
 
 ## Completed
@@ -41,4 +41,4 @@ No known bugs. No application code exists yet, only the design package.
 
 1. `npm run build -w design`
 2. `python -m http.server 4173 --bind 127.0.0.1 --directory design`
-3. Open `http://localhost:4173/kit/`
+3. Open `http://localhost:4173/kit/` or `http://localhost:4173/screens/onboarding.html`

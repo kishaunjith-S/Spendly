@@ -328,8 +328,8 @@ test('motion is reduced when the user asks', () => {
 
 **Files:** create `design/screens/onboarding.html`.
 
-- [ ] **Step 1 (Mentor): Draw** in light, with sign-in also in dark: welcome, register, log in, forgot password, reset link sent, new password, verification reminder, and starting balances.
-- [ ] **Step 2: Check the content.**
+- [x] **Step 1 (Mentor): Draw** in light, with sign-in also in dark: welcome, register, log in, forgot password, reset link sent, new password, verification reminder, and starting balances.
+- [x] **Step 2: Check the content.**
   - Register asks only for name, email and password.
   - Failed login says "That email and password don't match." It never reveals whether the email exists.
   - Reset says "If that email has an account, we've sent a link."

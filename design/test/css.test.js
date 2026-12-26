@@ -18,3 +18,9 @@ test('dark follows the device unless the page chooses a theme', () => {
   assert.match(css, /:root\[data-theme="dark"\]/);
   assert.equal(css.match(/--color-text-muted: #9AA8C9;/g).length, 2);
 });
+
+test('one part of a page can use its own theme', () => {
+  const block = (theme) => css.match(new RegExp(`\\n\\[data-theme="${theme}"\\] \\{[^}]*\\}`))?.[0] ?? '';
+  assert.match(block('light'), /--color-text-muted: #5D6884;/);
+  assert.match(css, /:root\[data-theme="dark"\],\s*\[data-theme="dark"\] \{/);
+});
