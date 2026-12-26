@@ -29,7 +29,7 @@ const empty = (image, title, text, action = '') => `<div class="empty middle"><s
 const page = (title, body, current) => `${status}<div class="screen"><h3>${title}</h3>${body}</div>${tabs(current)}`;
 const search = (text) => `<div class="search">${icon('search')}<span>${text}</span></div>`;
 
-const fresh = home({ balance: '₹18,500', pace: '<span class="hero-label">No spending recorded this month</span>', body: empty('plus', 'Add your first expense', 'Type an amount and tap a category. It takes about three seconds.', primary('Add expense')) });
+const fresh = home({ balance: '₹18,500', pace: '<span class="hero-label">No spending recorded this month</span>', body: empty('plus', 'Add your first expense', 'Type an amount and tap a category.', primary('Add expense')) });
 const noBudget = home({ pace: `<div class="hero-line"><span>Spent ₹21,480 this month</span></div>`, top: `<div class="banner"><span style="flex:1">Set a monthly budget to see what’s left to spend.</span><button class="link">Set budget</button></div>` });
 const overBudget = home({ balance: '₹69,530',
   pace: `<div class="hero-line"><span>Spent ₹36,200</span><span class="hero-label">of ₹35,000</span></div><div class="hero-track"><i style="--used:100%"></i><b style="--today:87%"></b></div><div class="hero-line"><span class="hero-label">27 Dec, 87% of the month</span></div><span class="over">₹1,200 over</span>`,

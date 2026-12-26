@@ -80,7 +80,7 @@ const budget = screen(`${back}<h3>Food budget</h3><p class="muted">You spent ₹
 const filters = screen(`<div class="topbar">${link('Clear')}<b>Filters</b>${link('Close')}</div>
   <p class="label">Date</p>${chips(['This month', 'Last month', 'Choose dates'])}<p class="label">Type</p>${chips(['All', 'Expenses', 'Income', 'Transfers'], 1)}
   ${picker('Category', 'Food, Groceries')}${picker('Account', 'All accounts')}<div class="pair">${field('Amount from', { placeholder: '₹0', inputmode: 'decimal' })}${field('Amount to', { placeholder: 'Any', inputmode: 'decimal' })}</div>
-  ${picker('Sort by', 'Newest first')}${bottom(primary('Show 14 expenses'))}`);
+  ${picker('Sort by', 'Newest first')}${bottom(primary('Show 7 expenses'))}`);
 
 const exporting = screen(`${back}<h3>Export transactions</h3><p class="muted">Creates a CSV file you can open in Excel or Google Sheets.</p><p class="label">Period</p>${chips(['This month', 'Financial year', 'Choose dates'], 1)}
   ${picker('Financial year', 'April 2026 to March 2027')}${notice('312 transactions. The file isn’t encrypted, so keep it somewhere private.')}${bottom(primary('Export CSV'))}`);

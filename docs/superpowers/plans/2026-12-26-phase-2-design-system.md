@@ -375,9 +375,9 @@ test('motion is reduced when the user asks', () => {
 
 **Files:** create `design/screens/web-app.html` and `design/screens/landing.html`.
 
-- [ ] **Step 1 (Mentor): Draw the web app** at 1280 and 375 pixels: Home, History with a filter panel and table, Budgets, Insights, Accounts, and quick add as a dialog. Wide screens use a sidebar. Demo mode shows a fixed "Sample data" label and a "Reset demo" button.
-- [ ] **Step 2 (Mentor): Draw the full landing page:** opening section, how quick add works, analytics preview, privacy, FAQ, download, and footer. It uses Spendly's own screens. It makes no claims about users, ratings, awards or features outside the first release, and the download section says "Coming to Google Play" until that changes.
-- [ ] **Step 3: Check** there is no sideways scrolling at 375 pixels, and that every privacy statement matches section 9 of the design.
+- [x] **Step 1 (Mentor): Draw the web app** at 1280 and 375 pixels: Home, History with a filter panel and table, Budgets, Insights, Accounts, and quick add as a dialog. Wide screens use a sidebar. Demo mode shows a fixed "Sample data" label and a "Reset demo" button.
+- [x] **Step 2 (Mentor): Draw the full landing page:** opening section, how quick add works, analytics preview, privacy, FAQ, download, and footer. It uses Spendly's own screens. It makes no claims about users, ratings, awards or features outside the first release, and the download section says "Coming to Google Play" until that changes.
+- [x] **Step 3: Check** there is no sideways scrolling at 375 pixels, and that every privacy statement matches section 9 of the design.
 - [ ] **Step 4 (You): Review** against one fintech site you admire. Name one thing it does better.
 - [ ] **Step 5: Commit after approval:** `docs: add web app and landing page designs`
 

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spendly: know your money, own your spending</title>
+<meta name="description" content="A personal finance app for India. Record an expense in seconds, even offline, and see what’s left for the month.">
+<link rel="icon" href="../logo/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../dist/tokens.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="logo" href="#"><img src="../logo/icon.svg" alt="">Spendly</a>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a><a class="login" href="onboarding.html">Log in</a></nav></header>
+
+<main id="main">
+<section class="opening">
+  <div class="opening-text"><h1>Know your money. Own your spending.</h1>
+    <p>Record an expense in seconds, even offline, and see what’s left for the month.</p>
+    <div class="calls"><a class="btn btn-primary" href="web-app.html">Try the demo</a><a class="btn btn-quiet" href="#download">Get the app</a></div>
+    <p class="small">The demo uses sample data. No sign-up needed.</p></div>
+  <div class="opening-phones" inert aria-hidden="true"><div class="phone" id="home-phone" data-theme="light"></div></div>
+</section>
+
+<section class="wide how" id="how">
+  <div class="how-phone" inert aria-hidden="true"><div class="phone" id="add-phone" data-theme="dark"></div></div>
+  <div><h2>Type, tap, saved</h2>
+    <ol><li><b>Type the amount.</b> The keypad is already open, with the last account you used.</li>
+      <li><b>Tap a category.</b> That saves the expense. There’s no form to finish.</li>
+      <li><b>Made a mistake?</b> Tap Undo. You can add a merchant or a note later.</li></ol>
+    <p class="aside">No signal? The phone app keeps the expense and sends it when you’re back online.</p></div>
+</section>
+
+<section class="tinted"><div class="wide transfer">
+  <div><h2>Moving money isn’t spending</h2>
+    <p>Card purchases count when you buy, not again when you pay the bill. Cash counts when you spend it, not when you take it out.</p></div>
+  <dl class="moves"><div><dt>Card bill paid from savings</dt><dd>₹6,000</dd></div><div><dt>Cash taken out</dt><dd>₹2,000</dd></div><div class="result"><dt>Added to your spending</dt><dd>₹0</dd></div></dl>
+</div></section>
+
+<section class="wide see">
+  <div><h2>See where the month went</h2>
+    <p>Set one monthly budget, or one for each category. Spendly shows what’s left and about how much you can spend each day.</p>
+    <p>Comparisons come only from your own transactions. If there isn’t enough to compare, Spendly says so.</p></div>
+  <figure><div class="see-left"><b>₹13,520</b><span class="muted">left of ₹35,000, about ₹965 a day</span></div><div id="bars"></div><figcaption class="muted">Sample data, 1 to 18 December</figcaption></figure>
+</section>
+
+<section class="tinted" id="privacy"><div class="wide">
+  <h2>Your money is your business</h2>
+  <div class="privacy"><div><h3>What Spendly stores</h3><ul><li>Your name, email and a scrambled form of your password that can’t be read back</li><li>The accounts, expenses and budgets you enter</li></ul></div>
+    <div><h3>What it never asks for</h3><ul><li>Bank passwords or UPI PINs</li><li>Card numbers</li><li>Access to your bank account</li></ul></div>
+    <div><h3>What stays in your hands</h3><ul><li>Export your transactions at any time</li><li>Delete your account and its data yourself</li><li>Your financial data isn’t sent to AI or analytics services</li></ul></div></div>
+</div></section>
+
+<section class="wide narrow" id="questions">
+  <h2>Questions</h2>
+  <details><summary>Does Spendly connect to my bank?</summary><p>No. You enter your own expenses, which is why adding one is so quick.</p></details>
+  <details><summary>Does it work offline?</summary><p>The phone app does. You can add income and expenses without a connection, and they sync later. The web app needs a connection.</p></details>
+  <details><summary>Can I use it on more than one device?</summary><p>Yes. Log in on your phone or in a browser to see the same accounts and transactions.</p></details>
+  <details><summary>Is there an iPhone app?</summary><p>Not yet. The Android app comes first. On an iPhone, you can use the web app in your browser.</p></details>
+  <details><summary>What happens when I delete my account?</summary><p>You confirm with your password. Your data is then removed permanently from the live database. The privacy policy says how long backups are kept.</p></details>
+</section>
+
+<section class="closing" id="download"><div>
+  <img src="../logo/icon.svg" alt=""><h2>Start with today’s lunch</h2>
+  <p><b>Coming to Google Play.</b> Until then, try the demo in your browser.</p>
+  <a class="btn btn-primary" href="web-app.html">Try the demo</a></div></section>
+</main>
+
+<footer><a class="logo" href="#"><img src="../logo/icon.svg" alt="">Spendly</a><nav aria-label="Footer"><a href="#privacy">Privacy policy</a><a href="#">Terms</a><a href="#">Delete my account</a><a href="#">Contact</a></nav></footer>
+
+<script type="module">
+import { bars, home, quickAdd, SPENDING } from './parts.js';
+document.getElementById('home-phone').innerHTML = home();
+document.getElementById('add-phone').innerHTML = quickAdd();
+document.getElementById('bars').innerHTML = bars(SPENDING);
+</script>
+</body>
+</html>

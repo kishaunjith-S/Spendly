@@ -16,6 +16,7 @@
   background: var(--color-bg); color: var(--color-text); border: 8px solid black; border-radius: 42px;
 }
 .status { display: flex; justify-content: space-between; padding: 10px 24px 6px; font: var(--type-label); font-weight: 600; }
+.status + .hero, .phone > div + .hero { margin-top: -1px; }
 .screen { display: flex; flex-direction: column; flex: 1; gap: var(--space-lg); padding: var(--space-sm) 20px var(--space-xl); }
 .screen > h3 { margin: 0; font: var(--type-title); letter-spacing: -0.02em; }
 .screen > p { margin: 0; }

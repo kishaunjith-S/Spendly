@@ -55,7 +55,7 @@ const balances = screen(`<h3>What do you have today?</h3><p class="muted">This g
 const ready = `${screen(`<div class="between"><h3 style="margin:0;font:var(--type-title)">Home</h3><button class="profile" aria-label="Profile and settings">${icon('person')}</button></div>
   <div class="banner">${icon('mail')}<div class="confirm"><p>Confirm your email so you can recover your account. We sent a link to meera@example.com.</p><button class="link">Send it again</button></div></div>
   <div><span class="muted">Total balance</span><div style="font:var(--type-figure);letter-spacing:-.03em">₹18,500</div></div>
-  <div class="empty" style="margin-block:auto"><h3>Ready when you are</h3><p>Add your first expense. It takes about three seconds.</p><button class="btn btn-primary">Add expense</button></div>`)}${tabs('home')}`;
+  <div class="empty" style="margin-block:auto"><h3>Ready when you are</h3><p>Type an amount and tap a category.</p><button class="btn btn-primary">Add expense</button></div>`)}${tabs('home')}`;
 
 const login = (failed) => screen(`${back}<h3>Welcome back</h3>
   ${failed ? `<div class="banner banner-error" role="alert">${icon('alert')}<span>That email and password don’t match.</span></div>` : ''}
