@@ -3,11 +3,12 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { api } from '../src/api/client';
+import { loggedIn } from './helpers';
 
 const tabButton = (name) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 
 it('opens on Home, visits every tab, and opens Settings from Home', async () => {
-  api.get.mockResolvedValue({ data: { status: 'UP' } });
+  await loggedIn();
   await renderRouter('./app', { initialUrl: '/' });
   expect(screen).toHavePathname('/');
 
