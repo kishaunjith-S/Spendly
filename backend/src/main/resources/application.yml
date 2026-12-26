@@ -19,6 +19,10 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] " # every log line carries its request ID
+
 server:
   port: ${PORT:8080}
   shutdown: graceful

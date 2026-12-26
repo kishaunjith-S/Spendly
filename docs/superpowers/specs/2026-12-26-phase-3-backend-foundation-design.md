@@ -129,7 +129,7 @@ Every error is `application/problem+json`, the format Spring supports as standar
 | Unsupported content type | 415 | Send JSON |
 | Anything unexpected | 500 | Something went wrong on our side. Detail is generic; the real error goes only to the log, with the request ID |
 
-`type` stays `about:blank`, because Spendly owns no web address to point at yet; the apps decide what to do from `code` instead (call). Codes: `validation`, `unreadable`, `unauthenticated`, `forbidden`, `not_found`, `method_not_allowed`, `conflict`, `unsupported_media_type`, `internal`. Titles are calm and plain, as the brand voice asks; the apps may show their own wording.
+`type` stays `about:blank` (Spring leaves the field out, which the standard defines as meaning the same), because Spendly owns no web address to point at yet; the apps decide what to do from `code` instead (call). Codes: `validation`, `unreadable`, `unauthenticated`, `forbidden`, `not_found`, `method_not_allowed`, `conflict`, `unsupported_media_type`, `internal`. Titles are calm and plain, as the brand voice asks; the apps may show their own wording.
 
 ### 7.5 Request IDs and logging
 
