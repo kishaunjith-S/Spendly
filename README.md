@@ -15,7 +15,7 @@ Spendly is being built. **There is no app to download yet.** The phone app runs 
 | 1 | Planning: scope, money rules, architecture, brand | Done |
 | 2 | Design system and screens | Done |
 | 3 | Backend foundation | Done |
-| 4 | Mobile app foundation | Built, waiting for the owner's check on their phone |
+| 4 | Mobile app foundation | Built and checked on the owner's phone, waiting for approval |
 | 5 | Sign-in and accounts | Next, after approval |
 
 [docs/progress.md](docs/progress.md) has the details, decisions and open questions.

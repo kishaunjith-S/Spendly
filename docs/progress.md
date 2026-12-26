@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 4. Mobile foundation |
-| Status | Phase 4 built on the branch `phase-4-mobile-foundation`. Waiting for the owner to open it on their phone, then review and approve |
-| Next task | Owner: open the app in Expo Go and check it. Then merge Phase 4 and start Phase 5 (sign-in and accounts), after approval |
+| Status | Phase 4 built on the branch `phase-4-mobile-foundation` and checked on the owner's phone: Settings showed "Connected to Spendly". Waiting for review and merge |
+| Next task | Merge Phase 4, then Phase 5 (sign-in and accounts), after the owner approves |
 
 ## Completed
 
@@ -102,7 +102,7 @@ Errors are `application/problem+json` with `code`, `title`, `status`, `detail`, 
 
 - The backend and app have no features yet, only their foundations.
 - The app still uses Expo's template icon and splash images. A Spendly icon comes with the development build.
-- The phone check in Expo Go hasn't been done yet; only the owner can do it.
+- The owner confirmed "Connected to Spendly" on their phone in Expo Go (26 December 2026). Dark mode and the largest text size haven't been checked on the phone yet.
 - A PostgreSQL installed directly on the owner's computer uses port 5432, so the local `.env` puts the Docker database on 5433.
 - The Dockerfile skips tests, because they need Docker. CI runs them before the image is checked.
 - The kit page shows the original components but not the newer ones (picker, list row, choices, balance panel); they're shown in the screens instead.
