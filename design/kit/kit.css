@@ -51,6 +51,32 @@ a { color: inherit; text-underline-offset: 3px; }
 .field-error input { border: 2px solid var(--color-alert); }
 .field-error .field-help { color: var(--color-alert); }
 
+/* Picker: looks like an input, opens a list */
+.picker {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-md);
+  width: 100%; min-height: 48px; padding: var(--space-md) var(--space-lg); text-align: start;
+  background: var(--color-bg); border: 1px solid var(--color-control); border-radius: var(--radius-md);
+}
+.picker .icon { --icon: 1.125rem; color: var(--color-text-muted); }
+
+/* List row: settings, accounts and categories */
+.list { display: grid; }
+.list-row {
+  display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: 52px; padding: var(--space-sm) 0;
+  background: none; border: 0; text-align: start;
+}
+.list-row + .list-row { border-top: 1px solid var(--line); }
+.list-row > span:not(.tx-icon) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.list-row small { display: block; font: var(--type-small); color: var(--color-text-muted); }
+.list-row > .list-value { flex: 0 1 auto; color: var(--color-text-muted); font-variant-numeric: tabular-nums; text-align: end; }
+.list-row > .icon { --icon: 1.125rem; color: var(--color-text-muted); }
+
+/* Icon and colour choices */
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: var(--space-sm); }
+.choice { display: grid; place-items: center; min-height: 48px; background: var(--color-surface); border: 2px solid transparent; border-radius: var(--radius-md); }
+.choice[aria-pressed="true"] { border-color: var(--color-text); }
+.choice i { width: 26px; height: 26px; background: var(--swatch); border-radius: var(--radius-pill); }
+
 /* Chips and switcher */
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .chip {

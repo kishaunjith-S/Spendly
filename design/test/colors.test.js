@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contrastRatio } from '../src/contrast.js';
-import { colors } from '../src/colors.js';
+import { categoryColors, colors } from '../src/colors.js';
 
 test('black on white is 21 to 1, in either order', () => {
   assert.equal(contrastRatio('#000000', '#FFFFFF').toFixed(2), '21.00');
@@ -29,6 +29,13 @@ for (const [name, theme] of Object.entries(colors)) {
     assert.ok(contrastRatio(theme.control, theme.raised) >= 3);
   });
 }
+
+test('category colours are visible in both themes', () => {
+  for (const [name, hex] of Object.entries(categoryColors))
+    for (const theme of Object.values(colors))
+      for (const back of ['bg', 'surface', 'raised'])
+        assert.ok(contrastRatio(hex, theme[back]) >= 3, `${name} on ${back}`);
+});
 
 test('light and dark define the same names', () => {
   assert.deepEqual(Object.keys(colors.light).sort(), Object.keys(colors.dark).sort());

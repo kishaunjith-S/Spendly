@@ -37,3 +37,13 @@ export const colors = {
     control: '#6B7BA6',
   },
 };
+
+/** Colours people can give a category. The same value works in both themes. */
+export const categoryColors = {
+  blue: '#4C6FBF',
+  green: '#25926D',
+  amber: '#B87A14',
+  coral: '#CF5A47',
+  violet: '#8A6BC9',
+  teal: '#1F8799',
+};

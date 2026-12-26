@@ -334,15 +334,15 @@ test('motion is reduced when the user asks', () => {
   - Failed login says "That email and password don't match." It never reveals whether the email exists.
   - Reset says "If that email has an account, we've sent a link."
   - Starting balances ask for bank and cash, with a clear "Skip for now".
-- [ ] **Step 3 (You): Review** by walking through as a new user. Note any point where you'd hesitate.
-- [ ] **Step 4: Commit after approval:** `docs: add sign-in and setup screens`
+- [x] **Step 3 (You): Review** by walking through as a new user. Note any point where you'd hesitate.
+- [x] **Step 4: Commit after approval:** `docs: add sign-in and setup screens`
 
 ### Task 7: Money management screens
 
 **Files:** create `design/screens/manage.html`.
 
-- [ ] **Step 1 (Mentor): Draw:** quick add with "More" open, edit transaction, move money, pay card bill, add and edit account, category list, edit category with icon and colour, set a budget, history filters, CSV export, settings, and delete account. Quick add, move money and settings also get dark versions.
-- [ ] **Step 2: Check the content.**
+- [x] **Step 1 (Mentor): Draw:** quick add with "More" open, edit transaction, move money, pay card bill, add and edit account, category list, edit category with icon and colour, set a budget, history filters, CSV export, settings, and delete account. Quick add, move money and settings also get dark versions.
+- [x] **Step 2: Check the content.**
   - "More" shows merchant, description, payment method, notes, and date and time.
   - Move money shows both resulting balances before saving. Paying a card bill is the same form with the card already chosen.
   - A backdated expense explains itself: "This is from before your starting balance, so today's balance won't change."

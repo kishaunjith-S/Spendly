@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Money management screens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../dist/tokens.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="screens.css">
+<style>
+.amount { text-align: center; font: var(--type-entry); font-size: min(3.5rem, 17vw); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.screen > .segmented { align-self: start; }
+.pair .picker { padding-inline: var(--space-md); gap: var(--space-xs); }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-sm); }
+.topbar .link { text-decoration: none; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--space-md); }
+.after { display: grid; gap: var(--space-xs); margin: 0; padding: var(--space-md) var(--space-lg); background: var(--color-surface); border-radius: var(--radius-md); }
+.after div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-md); }
+.after dd { margin: 0; font: var(--type-strong); font-variant-numeric: tabular-nums; }
+.after .muted { font: var(--type-small); }
+.label { margin: 0 0 calc(-1 * var(--space-sm)); font: var(--type-small); }
+.total { font: var(--type-figure); letter-spacing: -.03em; }
+ul { margin: 0; padding-left: 1.2em; }
+</style>
+</head>
+<body>
+<header class="page-head"><h1>Managing money</h1><p class="muted">Adding detail, moving money, and setting up accounts, categories and budgets. All names and figures are sample data.</p></header>
+<section class="group"><h2>Expenses and transfers</h2><div class="phones" id="money"></div></section>
+<section class="group"><h2>Accounts, categories and budgets</h2><div class="phones" id="setup"></div></section>
+<section class="group"><h2>Finding, exporting and settings</h2><div class="phones" id="settings"></div></section>
+<script type="module">
+import { categoryColors } from '../src/colors.js';
+import { back, chips, field, icon, listRow, notice, phone, picker, screen, segmented } from './parts.js';
+
+const bottom = (...items) => `<div class="bottom">${items.join('')}</div>`;
+const primary = (text, more = '') => `<button class="btn btn-primary" ${more}>${text}</button>`;
+const link = (text) => `<button class="link">${text}</button>`;
+
+const details = screen(`<div class="topbar">${link('Cancel')}${segmented('Type', ['Expense', 'Income'])}${link('Less')}</div>
+  <div class="amount">₹250</div>
+  <div class="pair">${picker('Category', 'Food')}${picker('Account', 'Savings')}</div>
+  ${field('Merchant', { value: 'Corner Café' })}${field('Description', { placeholder: 'Optional' })}
+  <div class="pair">${picker('Paid by', 'UPI')}${picker('When', 'Today 1:10 pm')}</div>
+  ${field('Notes', { placeholder: 'Optional' })}${bottom(primary('Save expense'))}`);
+
+const edit = screen(`<div class="topbar">${back}<b>Edit expense</b><span style="width:44px"></span></div>
+  ${field('Amount', { value: '₹500', inputmode: 'decimal' })}${field('Merchant', { value: 'Garden Restaurant' })}
+  <div class="pair">${picker('Category', 'Food')}${picker('Account', 'Savings')}</div>${picker('When', 'Fri 27 Nov, 8:30 pm')}
+  ${notice('This is from before your starting balance, so today’s balance won’t change.')}
+  ${bottom(primary('Save changes'), '<button class="btn btn-danger">Delete expense</button>')}`);
+
+const move = ({ title, from, to, amount, rows, button, note }) => screen(`<div class="topbar">${back}<b>${title}</b><span style="width:44px"></span></div>
+  <div class="amount">${amount}</div>${picker('From', from)}${picker('To', to)}${picker('When', 'Today')}
+  <div><p class="label" style="margin-bottom:8px">Balances afterwards</p><dl class="after">${rows.map(([name, was, now]) => `<div><dt>${name}<br><span class="muted">was ${was}</span></dt><dd>${now}</dd></div>`).join('')}</dl></div>
+  ${bottom(primary(button), `<p class="muted">${note}</p>`)}`);
+
+const transfer = move({ title: 'Move money', from: 'Savings account', to: 'Cash', amount: '₹2,000', button: 'Move ₹2,000',
+  rows: [['Savings account', '₹86,300', '₹84,300'], ['Cash', '₹2,450', '₹4,450']], note: 'This isn’t counted as spending.' });
+const bill = move({ title: 'Pay card bill', from: 'Savings account', to: 'Credit card', amount: '₹6,000', button: 'Record payment',
+  rows: [['Savings account', '₹86,300', '₹80,300'], ['Credit card', '−₹6,000', '₹0']], note: 'Records a payment you’ve made. Your card purchases are already counted.' });
+
+const newAccount = screen(`${back}<h3>Add an account</h3><p class="label">Type</p>${chips(['Savings', 'Current', 'Cash', 'Credit card', 'Digital wallet', 'Other'], 3)}
+  ${field('Name', { value: 'Credit card' })}${field('How much do you owe today?', { value: '₹6,000', inputmode: 'decimal', help: 'Shown as −₹6,000, because it’s money you owe.' })}
+  <p class="muted">Spendly never asks for card numbers, PINs or bank passwords.</p>${bottom(primary('Add account'))}`);
+
+const editAccount = screen(`${back}<h3>Digital wallet</h3><div><span class="muted">Current balance</span><div class="total">₹1,500</div></div>
+  ${field('Name', { value: 'Digital wallet' })}<div class="pair">${field('Starting balance', { value: '₹3,000', inputmode: 'decimal' })}${picker('Starting from', '1 Dec 2026')}</div>
+  ${primary('Save changes')}
+  ${bottom('<button class="btn btn-quiet" disabled aria-describedby="why">Archive account</button>', '<p class="muted" id="why">Move the remaining ₹1,500 to another account first. Archiving hides an account and keeps its history.</p>')}`);
+
+const categories = screen(`${back}<div class="topbar"><h3 style="margin:0;font:var(--type-title)">Categories</h3>${link('Add')}</div>${segmented('Type', ['Expense', 'Income'])}
+  <div class="list">${[['food', 'Food', '₹8,000 budget'], ['groceries', 'Groceries'], ['transport', 'Transport', '₹4,000 budget'], ['fuel', 'Fuel'], ['shopping', 'Shopping', '₹3,000 budget'], ['bills', 'Bills', '₹2,500 budget'], ['heart', 'Health'], ['book', 'Education']].map(([image, name, note = '']) => listRow(name, { image, note })).join('')}</div>`);
+
+const editCategory = screen(`${back}<h3>Edit category</h3>${field('Name', { value: 'Food' })}
+  <p class="label">Icon</p><div class="choices">${['food', 'groceries', 'transport', 'fuel', 'shopping', 'bills', 'heart', 'book', 'gift', 'home'].map((name, index) => `<button class="choice" aria-label="${name}" aria-pressed="${index === 0}">${icon(name)}</button>`).join('')}</div>
+  <p class="label">Colour</p><div class="choices">${Object.entries(categoryColors).map(([name, value], index) => `<button class="choice" aria-label="${name}" aria-pressed="${index === 1}"><i style="--swatch:${value}"></i></button>`).join('')}</div>
+  ${bottom(primary('Save changes'), link('Archive category'), '<p class="muted">Past expenses keep this category.</p>')}`);
+
+const budget = screen(`${back}<h3>Food budget</h3><p class="muted">You spent ₹7,150 on food in November.</p>${field('Monthly limit', { value: '₹8,000', inputmode: 'decimal' })}${picker('Starting from', 'December 2026')}
+  ${notice('This carries on each month until you change it. Earlier months keep their own budgets.')}${bottom(primary('Save budget'), link('Remove budget'))}`);
+
+const filters = screen(`<div class="topbar">${link('Clear')}<b>Filters</b>${link('Close')}</div>
+  <p class="label">Date</p>${chips(['This month', 'Last month', 'Choose dates'])}<p class="label">Type</p>${chips(['All', 'Expenses', 'Income', 'Transfers'], 1)}
+  ${picker('Category', 'Food, Groceries')}${picker('Account', 'All accounts')}<div class="pair">${field('Amount from', { placeholder: '₹0', inputmode: 'decimal' })}${field('Amount to', { placeholder: 'Any', inputmode: 'decimal' })}</div>
+  ${picker('Sort by', 'Newest first')}${bottom(primary('Show 14 expenses'))}`);
+
+const exporting = screen(`${back}<h3>Export transactions</h3><p class="muted">Creates a CSV file you can open in Excel or Google Sheets.</p><p class="label">Period</p>${chips(['This month', 'Financial year', 'Choose dates'], 1)}
+  ${picker('Financial year', 'April 2026 to March 2027')}${notice('312 transactions. The file isn’t encrypted, so keep it somewhere private.')}${bottom(primary('Export CSV'))}`);
+
+const settings = screen(`${back}<h3>Settings</h3><div class="list">${listRow('Meera', { image: 'person', note: 'meera@example.com' })}</div>
+  <div class="list">${listRow('Accounts', { value: '4' })}${listRow('Categories')}${listRow('Theme', { value: 'Device' })}</div>
+  <div class="list">${listRow('Export transactions')}${listRow('Change password')}${listRow('Privacy policy')}${listRow('Help')}</div>
+  ${bottom('<button class="btn btn-quiet">Log out</button>', '<button class="link" style="color:var(--color-alert)">Delete my account</button>')}`);
+
+const remove = screen(`${back}<h3>Delete your account?</h3><p>This permanently removes:</p><ul><li>All 4 accounts and their transactions</li><li>Your budgets and categories</li><li>Your name, email and login</li></ul>
+  <p>You can’t undo this. Export your transactions first if you want a copy.</p><button class="btn btn-quiet">Export first</button>${field('Enter your password to confirm', { type: 'password', autocomplete: 'off' })}
+  ${bottom('<button class="btn btn-danger" disabled>Delete my account</button>', link('Keep my account'))}`);
+
+document.getElementById('money').innerHTML =
+  phone('Quick add, more detail', 'With details open, Save replaces tap-to-save, so nothing is saved by accident.', details) +
+  phone('Quick add, dark', 'Only amount, category and account are required.', details, 'dark') +
+  phone('Edit an older expense', 'Explains why the balance stays the same.', edit) +
+  phone('Move money', 'Shows both balances before saving.', transfer) +
+  phone('Move money, dark', 'The same form at night.', transfer, 'dark') +
+  phone('Pay card bill', 'The same form, with the card already chosen.', bill);
+document.getElementById('setup').innerHTML =
+  phone('Add an account', 'Asks what you owe when the type is a credit card.', newAccount) +
+  phone('Edit an account', 'Says what to do when archiving isn’t possible yet.', editAccount) +
+  phone('Categories', 'Shows which ones have a budget.', categories) +
+  phone('Edit a category', 'Ready-made icons and colours.', editCategory) +
+  phone('Set a budget', 'Uses last month as a guide.', budget);
+document.getElementById('settings').innerHTML =
+  phone('History filters', 'The button shows how many results to expect.', filters) +
+  phone('Export', 'Includes the April to March financial year.', exporting) +
+  phone('Settings', 'Opened from the profile button on Home.', settings) +
+  phone('Settings, dark', 'Log out and delete are kept apart from the rest.', settings, 'dark') +
+  phone('Delete account', 'Clear about what goes, with a way to keep a copy.', remove);
+</script>
+</body>
+</html>
