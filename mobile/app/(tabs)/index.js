@@ -1,3 +1,4 @@
+import { formatRupees } from '@spendly/design';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -5,12 +6,14 @@ import { AppText, Heading } from '../../src/components/AppText';
 import { Card } from '../../src/components/Card';
 import { Icon } from '../../src/components/Icon';
 import { Screen } from '../../src/components/Screen';
+import { useAccounts } from '../../src/api/accounts';
 import { useSession } from '../../src/auth/useSession';
 import { useTheme } from '../../src/theme/useTheme';
 
 export default function Home() {
   const theme = useTheme();
   const { user } = useSession();
+  const accounts = useAccounts();
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -36,14 +39,23 @@ export default function Home() {
         </Pressable>
       ) : null}
 
-      <Card tone="hero">
-        <AppText variant="label" color="onHeroMuted">Total balance</AppText>
-        <AppText variant="strong" color="onHero">Your balance and this month's spending will show here once your accounts are added.</AppText>
-      </Card>
+      <Pressable accessibilityRole="button"
+        accessibilityLabel={accounts.data ? `Total balance ${formatRupees(accounts.data.total)}. Opens your accounts.` : 'Your accounts'}
+        onPress={() => router.push('/accounts')}>
+        <Card tone="hero">
+          <AppText variant="label" color="onHeroMuted">Total balance</AppText>
+          {accounts.data ? (
+            <AppText variant="figure" color="onHero">{formatRupees(accounts.data.total)}</AppText>
+          ) : (
+            <AppText variant="strong" color="onHero">{accounts.error ? "Can't load your balance right now." : 'Loading…'}</AppText>
+          )}
+          <AppText variant="small" color="onHeroMuted">After card dues. Tap to see your accounts.</AppText>
+        </Card>
+      </Pressable>
 
       <Card>
-        <AppText variant="strong">Coming next</AppText>
-        <AppText color="textMuted">Accounts and starting balances are next. Then quick add, so you can record an expense in a few taps, even offline.</AppText>
+        <AppText variant="strong">Ready when you are</AppText>
+        <AppText color="textMuted">Quick add is next: record an expense in a few taps, even offline.</AppText>
       </Card>
     </Screen>
   );

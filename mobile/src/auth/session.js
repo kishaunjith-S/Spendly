@@ -6,7 +6,8 @@ import { publicApi } from '../api/client';
 
 export const REFRESH_KEY = 'spendly.refreshToken';
 
-const INITIAL = { status: 'loading', user: null };
+// needsSetup: just registered on this phone, so the starting balances screen comes first.
+const INITIAL = { status: 'loading', user: null, needsSetup: false };
 let state = INITIAL;
 let accessToken = null;
 let refreshing = null;
@@ -23,7 +24,7 @@ const isRejected = (error) => error?.kind === 'problem' && error.status === 401;
 async function forget() {
   accessToken = null;
   await SecureStore.deleteItemAsync(REFRESH_KEY);
-  setState({ status: 'signedOut', user: null });
+  setState({ status: 'signedOut', user: null, needsSetup: false });
 }
 
 /** Swaps the stored refresh token for new tokens. Calls made together share one request. */
@@ -82,10 +83,15 @@ export const session = {
   },
 
   /** After registering or logging in. */
-  async signIn({ accessToken: access, refreshToken, user }) {
+  async signIn({ accessToken: access, refreshToken, user }, { isNew = false } = {}) {
     await SecureStore.setItemAsync(REFRESH_KEY, refreshToken);
     accessToken = access;
-    setState({ status: 'signedIn', user });
+    setState({ status: 'signedIn', user, needsSetup: isNew });
+  },
+
+  /** After the starting balances screen, whether filled in or skipped. */
+  finishSetup() {
+    setState({ needsSetup: false });
   },
 
   /** After a password change, which ends every other login. */

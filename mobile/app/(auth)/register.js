@@ -11,8 +11,8 @@ export default function Register() {
   const form = useForm({ name: '', email: '', password: '' }, { fieldFor: { email_taken: 'email' } });
   const create = () =>
     form.submit(async ({ name, email, password }) => {
-      // Signing in swaps the screens: the router's guard opens Home.
-      await session.signIn(await authApi.register(name.trim(), email.trim(), password));
+      // Signing in swaps the screens: the router's guard opens Starting balances.
+      await session.signIn(await authApi.register(name.trim(), email.trim(), password), { isNew: true });
     });
 
   return (
