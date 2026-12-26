@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 2. Design system |
-| Status | Plan written, awaiting the owner's review |
-| Next task | Phase 2, Task 1: Colours with a contrast check |
+| Status | Task 1 of 10 complete |
+| Next task | Phase 2, Task 2: Sizes and CSS variables |
 
 ## Completed
 

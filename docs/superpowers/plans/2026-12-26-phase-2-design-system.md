@@ -97,9 +97,9 @@ docs/design-system.md            rules for using it all
 | `chart` | `#0E1B3D` | `#8FA3D6` | Bars |
 | `control` | `#7A859F` | `#6B7BA6` | Input borders |
 
-- [ ] **Step 1 (Mentor): Set up the package.** Root `package.json` is private with `"workspaces": ["design"]`. `design/package.json` has name `@spendly/design`, `"private": true`, `"type": "module"`, `"exports": "./src/index.js"`, and scripts `"test": "node --test"` and `"build": "node scripts/build-css.js"`. Add `node_modules/` and `design/dist/` to `.gitignore`.
+- [x] **Step 1 (Mentor): Set up the package.** Root `package.json` is private with `"workspaces": ["design"]`. `design/package.json` has name `@spendly/design`, `"private": true`, `"type": "module"`, `"exports": "./src/index.js"`, and scripts `"test": "node --test"` and `"build": "node scripts/build-css.js"`. Add `node_modules/` and `design/dist/` to `.gitignore`.
 
-- [ ] **Step 2 (You): Write the failing tests** in `design/test/colors.test.js`.
+- [x] **Step 2 (You): Write the failing tests** in `design/test/colors.test.js`.
 
 ```js
 import test from 'node:test';
@@ -138,17 +138,17 @@ test('light and dark define the same names', () => {
 });
 ```
 
-- [ ] **Step 3 (You): Run them.** `npm test -w design`. Expected: FAIL with `ERR_MODULE_NOT_FOUND`.
+- [x] **Step 3 (You): Run them.** `npm test -w design`. Expected: FAIL with `ERR_MODULE_NOT_FOUND`.
 
-- [ ] **Step 4 (You): Implement `contrastRatio` and `colors`.** The formula, from the web accessibility guidelines:
+- [x] **Step 4 (You): Implement `contrastRatio` and `colors`.** The formula, from the web accessibility guidelines:
   - Convert each of red, green and blue to `v` from 0 to 1.
   - If `v <= 0.04045`, use `v / 12.92`. Otherwise use `((v + 0.055) / 1.055) ** 2.4`.
   - Luminance = `0.2126 × red + 0.7152 × green + 0.0722 × blue`.
   - Ratio = `(lighter + 0.05) / (darker + 0.05)`.
 
-- [ ] **Step 5 (You): Run the tests again.** Expected: 7 pass, 0 fail.
+- [x] **Step 5 (You): Run the tests again.** Expected: 7 pass, 0 fail.
 
-- [ ] **Step 6: Review together, then commit:** `feat: add Tide colours with contrast checks`
+- [x] **Step 6: Review together, then commit:** `feat: add Tide colours with contrast checks`
 
 ### Task 2: Sizes and CSS variables
 
