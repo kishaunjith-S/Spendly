@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -16,6 +17,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * Tests talk to it over HTTP, exactly as the apps will.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// All tests share one network address, so the per-address limits are raised. RateLimitTest
+// overrides these with the real limits.
+@TestPropertySource(properties = {"spendly.limits.login-per-minute=10000",
+        "spendly.limits.registrations-per-hour=10000", "spendly.limits.codes-per-15-minutes=10000"})
 public abstract class ApiTestBase {
 
     // One database for the whole test run. Starting a container takes a few seconds.

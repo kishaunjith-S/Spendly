@@ -60,7 +60,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<Object> known(ApiException ex, HttpServletRequest request) {
-        return respond(Problems.of(ex.problem(), request));
+        var body = Problems.of(ex.problem(), request);
+        if (ex instanceof RateLimiter.TooManyRequests limited) {
+            return ResponseEntity.status(body.getStatus())
+                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(limited.retryAfterSeconds())).body(body);
+        }
+        return respond(body);
     }
 
     @ExceptionHandler(FieldProblem.class)

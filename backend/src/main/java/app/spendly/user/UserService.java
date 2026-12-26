@@ -19,16 +19,18 @@ public class UserService {
     private final PasswordEncoder passwords;
     private final PasswordRules passwordRules;
     private final TokenService tokens;
+    private final CodeService codes;
     private final Clock clock;
     // Checked when the email is unknown, so a wrong email takes as long as a wrong password.
     private final String dummyHash;
 
     UserService(UserRepository users, PasswordEncoder passwords, PasswordRules passwordRules, TokenService tokens,
-            Clock clock) {
+            CodeService codes, Clock clock) {
         this.users = users;
         this.passwords = passwords;
         this.passwordRules = passwordRules;
         this.tokens = tokens;
+        this.codes = codes;
         this.clock = clock;
         this.dummyHash = passwords.encode(UUID.randomUUID().toString());
     }
@@ -41,6 +43,7 @@ public class UserService {
         passwordRules.check("password", password);
         if (users.existsByEmail(normalized)) throw new ApiException(ApiProblem.EMAIL_TAKEN);
         var user = users.save(new User(normalized, passwords.encode(password), name.trim(), clock.instant()));
+        codes.issue(user, OneTimeCode.Purpose.verify_email);
         return new Login(user, tokens.issue(user.getId()));
     }
 
@@ -51,6 +54,75 @@ public class UserService {
         // Same error, and about the same time, whether the email or the password was wrong.
         if (!passwords.matches(password, hash) || user.isEmpty()) throw new ApiException(ApiProblem.INVALID_LOGIN);
         return new Login(user.get(), tokens.issue(user.get().getId()));
+    }
+
+    /** Emails a reset code if the account exists. The caller always answers the same way. */
+    @Transactional
+    void requestPasswordReset(String email) {
+        users.findByEmail(normalize(email)).ifPresent(user -> codes.issue(user, OneTimeCode.Purpose.reset_password));
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    void resetPassword(String email, String code, String newPassword) {
+        passwordRules.check("newPassword", newPassword);
+        var user = users.findByEmail(normalize(email)).orElseThrow(() -> new ApiException(ApiProblem.INVALID_CODE));
+        codes.use(user, OneTimeCode.Purpose.reset_password, code);
+        user.changePassword(passwords.encode(newPassword), clock.instant());
+        tokens.revokeAll(user.getId());
+    }
+
+    @Transactional
+    void requestEmailVerification(UUID userId) {
+        codes.issue(load(userId), OneTimeCode.Purpose.verify_email);
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    void confirmEmail(UUID userId, String code) {
+        var user = load(userId);
+        codes.use(user, OneTimeCode.Purpose.verify_email, code);
+        user.markEmailVerified(clock.instant());
+    }
+
+    @Transactional
+    User updateProfile(UUID userId, String name, String timeZone) {
+        var user = load(userId);
+        var now = clock.instant();
+        if (name != null) user.rename(name.trim(), now);
+        if (timeZone != null) {
+            try {
+                user.moveTo(java.time.ZoneId.of(timeZone).getId(), now);
+            } catch (java.time.DateTimeException e) {
+                throw new app.spendly.common.FieldProblem("timeZone", "Choose a time zone from the list.");
+            }
+        }
+        return user;
+    }
+
+    /** Ends every login, including this one, and returns fresh tokens so this device stays logged in. */
+    @Transactional
+    TokenService.Tokens changePassword(UUID userId, String currentPassword, String newPassword) {
+        var user = load(userId);
+        if (!passwords.matches(currentPassword, user.getPasswordHash())) {
+            throw new app.spendly.common.FieldProblem("currentPassword", "That isn't your current password.");
+        }
+        passwordRules.check("newPassword", newPassword);
+        user.changePassword(passwords.encode(newPassword), clock.instant());
+        tokens.revokeAll(userId);
+        return tokens.issue(userId);
+    }
+
+    /** Deletes the person and, through the database's cascades, everything they own. */
+    @Transactional
+    void delete(UUID userId, String password) {
+        var user = load(userId);
+        if (!passwords.matches(password, user.getPasswordHash())) {
+            throw new app.spendly.common.FieldProblem("password", "That isn't your password.");
+        }
+        users.delete(user);
+    }
+
+    private User load(UUID userId) {
+        return users.findById(userId).orElseThrow(() -> new ApiException(ApiProblem.UNAUTHENTICATED));
     }
 
     /**
