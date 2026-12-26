@@ -1,5 +1,11 @@
 {
   "name": "spendly",
   "private": true,
-  "workspaces": ["design"]
+  "workspaces": [
+    "design",
+    "mobile"
+  ],
+  "overrides": {
+    "react": "19.3.0"
+  }
 }
