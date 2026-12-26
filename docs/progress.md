@@ -4,9 +4,9 @@ Last updated: 26 December 2026
 
 | | |
 |---|---|
-| Current phase | 4. Mobile foundation |
-| Status | Phase 4 built on the branch `phase-4-mobile-foundation` and checked on the owner's phone: Settings showed "Connected to Spendly". Waiting for review and merge |
-| Next task | Merge Phase 4, then Phase 5 (sign-in and accounts), after the owner approves |
+| Current phase | 5. Sign-in and accounts |
+| Status | Phase 4 merged into `main` ([pull request 3](https://github.com/kishaunjith-S/Spendly/pull/3)). Phase 5 design drafted, waiting for the owner's approval |
+| Next task | Phase 5 build, after the design is approved |
 
 ## Completed
 
@@ -29,7 +29,7 @@ Last updated: 26 December 2026
   - Docker setup for local use, and CI on GitHub that runs both test suites and checks the backend starts within 512 MB.
   - 32 backend tests, against a real PostgreSQL started by Testcontainers.
 
-- **Phase 4, mobile foundation**, built on 26 December 2026 from the approved [design](superpowers/specs/2026-12-26-phase-4-mobile-foundation-design.md):
+- **Phase 4, mobile foundation**, built, checked on the owner's phone and merged on 26 December 2026 from the approved [design](superpowers/specs/2026-12-26-phase-4-mobile-foundation-design.md):
   - An Expo SDK 58 app in `mobile/`, run in Expo Go, with Home, History, Add, Budgets and Insights tabs and a Settings page.
   - Colours, spacing, text sizes and rupee formatting imported from `@spendly/design`, with Figtree and light and dark following the phone.
   - A backend client that turns every failure into one shape, sends request IDs, and finds the computer's address on its own.
@@ -71,6 +71,7 @@ Last updated: 26 December 2026
 - Build first, host later (owner, 26 December 2026). Phase 3 runs locally in Docker; hosting is chosen before testers join, by Phase 8 at the latest. Only free hosting will be considered.
 - Mobile is built before the web app.
 - Phase 4 runs the app in Expo Go; a development build comes before testers (owner, 26 December 2026).
+- Password reset and email confirmation use a 6-digit code typed into the app, not a link (owner, 26 December 2026).
 - The phone reaches the local backend over Wi-Fi, opened only by `BACKEND_BIND=0.0.0.0` (26 December 2026).
 - From 26 December 2026, the mentor writes all the code and explains it. The owner reviews and approves designs.
 
