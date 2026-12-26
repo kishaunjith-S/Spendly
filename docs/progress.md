@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 3. Backend foundation |
-| Status | Phase 2 merged into `main`. Phase 3 design drafted, waiting for the owner's approval |
-| Next task | Phase 3 plan, after the design is approved |
+| Status | Phase 3 built on the branch `phase-3-backend-foundation`, waiting for the owner's review and approval |
+| Next task | Merge Phase 3, then Phase 4 (mobile app foundation), after the owner approves |
 
 ## Completed
 
@@ -17,6 +17,24 @@ Last updated: 26 December 2026
   - A component kit for the web.
   - Screens for sign-in and setup, managing money, empty, offline and error states, the web app (clickable, with tested sample data) and the landing page.
   - The [design system guide](design-system.md) and the README.
+
+- **Phase 3, backend foundation**, built on 26 December 2026. The [design](superpowers/specs/2026-12-26-phase-3-backend-foundation-design.md) was approved that day; the owner asked for it to be built without reviewing the [plan](superpowers/plans/2026-12-26-phase-3-backend-foundation.md) first.
+  - A Spring Boot 4.2 backend in `backend/`, with PostgreSQL and the first database change (the `citext` extension, for emails in Phase 5).
+  - `GET /api/v1/health` answers UP, or 503 DOWN when the database is unreachable.
+  - Everything else is refused with 401 until login arrives in Phase 5.
+  - One error format for every failure, with a request ID that is also in the logs.
+  - Amounts are sent as JSON text, such as `"250.00"`.
+  - API documentation at `/api/docs`, off unless `API_DOCS_ENABLED` is true.
+  - Only listed websites may call the API (CORS).
+  - Docker setup for local use, and CI on GitHub that runs both test suites and checks the backend starts within 512 MB.
+  - 32 backend tests, against a real PostgreSQL started by Testcontainers.
+
+## What Phase 3 shows
+
+- Tests talk to the real backend over HTTP, with a real database, so they check what the apps will see.
+- The backend refuses to start without database credentials and names the missing setting. Without that check, Spring would fail later with a confusing connection error.
+- Errors never reveal internal details. The real cause goes to the log under the same request ID the caller sees.
+- Checked locally: the backend uses about 350 MiB when idle under a 512 MiB limit.
 
 ## What Phase 2 shows
 
@@ -40,7 +58,13 @@ Last updated: 26 December 2026
 
 ## API contracts
 
-None yet.
+| Address | Who | Answer |
+|---|---|---|
+| `GET /api/v1/health` | Anyone | 200 `{"status":"UP"}`, or 503 `{"status":"DOWN"}` |
+| `GET /api/docs` | Anyone, only when `API_DOCS_ENABLED` is true | The API documentation |
+| Anything else | Nobody yet | 401 problem, code `unauthenticated` |
+
+Errors are `application/problem+json` with `code`, `title`, `status`, `detail`, `instance` and `requestId`. Validation errors add `errors: [{field, message}]`. The full list is in section 7.4 of the Phase 3 design.
 
 ## Open questions
 
@@ -58,7 +82,9 @@ None yet.
 
 ## Technical debt and bugs
 
-- No application code exists yet, only the design package.
+- The backend has no features yet, only its foundation.
+- A PostgreSQL installed directly on the owner's computer uses port 5432, so the local `.env` puts the Docker database on 5433.
+- The Dockerfile skips tests, because they need Docker. CI runs them before the image is checked.
 - The kit page shows the original components but not the newer ones (picker, list row, choices, balance panel); they're shown in the screens instead.
 - The logo has no wordmark file, because the Figtree font file hasn't been downloaded.
 

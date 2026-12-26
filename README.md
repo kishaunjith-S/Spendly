@@ -8,22 +8,47 @@ The phone app (Android first) is the main product. A web app and a public demo w
 
 ## Status
 
-Spendly is still being designed. **There is no app to download and no working backend yet.**
+Spendly is being built. **There is no app to download yet.** The backend runs on your own computer, but so far it only has a health check: no accounts or expenses.
 
 | Phase | What | Status |
 |---|---|---|
 | 1 | Planning: scope, money rules, architecture, brand | Done |
-| 2 | Design system and screens | Done, waiting for the owner's approval |
-| 3 | Backend foundation and first deployment | Next |
+| 2 | Design system and screens | Done |
+| 3 | Backend foundation | Built, waiting for the owner's approval |
+| 4 | Mobile app foundation | Next, after approval |
 
 [docs/progress.md](docs/progress.md) has the details, decisions and open questions.
 
-## Planned technology
+## Technology
 
 - **Phone:** Expo (React Native), with an offline queue in SQLite
 - **Web:** React, Vite, TanStack Query
 - **Backend:** Java 21, Spring Boot 4.2, PostgreSQL, Flyway
 - **Money:** amounts are text in the apps and `NUMERIC(19,2)` / `BigDecimal` on the server, never floating point
+
+## Running the backend
+
+You need Docker. Copy the example settings, then change `DATABASE_PASSWORD` in `.env` to a long random value. `.env` is never committed.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+If PostgreSQL is already installed on your computer, it is probably using port 5432. In `.env`, set `DATABASE_HOST_PORT=5433` and change `DATABASE_URL` to use 5433 too.
+
+```powershell
+docker compose up --build
+```
+
+Then open http://localhost:8080/api/v1/health, which should show `{"status":"UP"}`. With `API_DOCS_ENABLED=true` in `.env`, the API documentation is at http://localhost:8080/api/docs.
+
+To run the backend tests (Java 21 and Docker needed):
+
+```powershell
+cd backend; .\mvnw.cmd verify
+```
+
+To check that it runs within 512 MB, as on a small free hosting plan, run `scripts/check-memory.sh` from Git Bash.
 
 ## Looking at the designs
 
@@ -59,6 +84,7 @@ Then open:
 - [Phase 1 design](docs/superpowers/specs/2026-12-26-spendly-phase-1-design.md): what the first release does and why
 - [Design system](docs/design-system.md): when to use each colour, text style and component
 - [Phase 2 plan](docs/superpowers/plans/2026-12-26-phase-2-design-system.md)
+- [Phase 3 design](docs/superpowers/specs/2026-12-26-phase-3-backend-foundation-design.md) and [plan](docs/superpowers/plans/2026-12-26-phase-3-backend-foundation.md): how the backend starts, handles errors and stays locked down
 - [Progress](docs/progress.md)
 
 ## Privacy
