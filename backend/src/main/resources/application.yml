@@ -19,6 +19,15 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+# API documentation, generated from the code. Off unless API_DOCS_ENABLED is true.
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    path: /api/docs/openapi.json
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
+    path: /api/docs
+
 logging:
   pattern:
     correlation: "[%X{requestId:-}] " # every log line carries its request ID

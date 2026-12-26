@@ -95,7 +95,7 @@ The database user and password have no default anywhere in the code. If they're 
 | Address | Who can use it | Answer |
 |---|---|---|
 | `GET /api/v1/health` | Anyone | `{"status":"UP"}`, or 503 with `{"status":"DOWN"}` if the database can't be reached. Nothing more is revealed |
-| `GET /api/docs` and `/api/docs/openapi.json` | Anyone, only when `API_DOCS_ENABLED` is true | The interactive documentation |
+| `GET /api/docs` and `/api/docs/openapi.json` | Anyone, only when `API_DOCS_ENABLED` is true | The interactive documentation. `/api/docs` forwards to the page, whose files sit under `/api/swagger-ui/` |
 | Anything else | No one yet | 401 problem response, because no one can be logged in yet. From Phase 5, a logged-in request to an unknown address gets 404 |
 
 The health check uses Spring Boot Actuator internally, mapped to `/api/v1/health` with all other Actuator endpoints switched off (call). That keeps every address under `/api/v1`, as the API rules require.
