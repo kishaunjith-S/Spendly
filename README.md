@@ -8,15 +8,15 @@ The phone app (Android first) is the main product. A web app and a public demo w
 
 ## Status
 
-Spendly is being built. **There is no app to download yet.** The phone app runs in Expo Go during development and the backend runs on your own computer, but neither has accounts or expenses yet.
+Spendly is being built. **There is no app to download yet.** The phone app runs in Expo Go during development and the backend runs on your own computer, and you can create an account and log in, but there are no money accounts or expenses yet.
 
 | Phase | What | Status |
 |---|---|---|
 | 1 | Planning: scope, money rules, architecture, brand | Done |
 | 2 | Design system and screens | Done |
 | 3 | Backend foundation | Done |
-| 4 | Mobile app foundation | Built and checked on the owner's phone, waiting for approval |
-| 5 | Sign-in and accounts | Next, after approval |
+| 4 | Mobile app foundation | Done |
+| 5 | Sign-in and accounts | Sign-in built, being checked; accounts next |
 
 [docs/progress.md](docs/progress.md) has the details, decisions and open questions.
 
@@ -29,7 +29,7 @@ Spendly is being built. **There is no app to download yet.** The phone app runs 
 
 ## Running the backend
 
-You need Docker. Copy the example settings, then change `DATABASE_PASSWORD` in `.env` to a long random value. `.env` is never committed.
+You need Docker. Copy the example settings, then in `.env` change `DATABASE_PASSWORD` and `JWT_SECRET` to long random values (the file shows how to make one). `.env` is never committed.
 
 ```powershell
 Copy-Item .env.example .env
@@ -41,7 +41,7 @@ If PostgreSQL is already installed on your computer, it is probably using port 5
 docker compose up --build
 ```
 
-Then open http://localhost:8080/api/v1/health, which should show `{"status":"UP"}`. With `API_DOCS_ENABLED=true` in `.env`, the API documentation is at http://localhost:8080/api/docs.
+Then open http://localhost:8080/api/v1/health, which should show `{"status":"UP"}`. Emails the backend sends, such as sign-in codes, never leave your computer: read them at http://localhost:8025 (Mailpit). With `API_DOCS_ENABLED=true` in `.env`, the API documentation is at http://localhost:8080/api/docs.
 
 To run the backend tests (Java 21 and Docker needed):
 
@@ -73,7 +73,7 @@ You need Node 24, Docker, an Android phone with **Expo Go** from the Play Store,
    npm start -w mobile
    ```
 
-3. Scan the QR code with Expo Go. In the app, tap the profile button on Home to open Settings, which should say "Connected to Spendly".
+3. Scan the QR code with Expo Go and create an account. The 6-digit code to confirm your email is in Mailpit, at http://localhost:8025 on your computer. Settings, from the profile button on Home, should say "Connected to Spendly".
 
 The app finds your computer's address from Expo. To use another backend, set `EXPO_PUBLIC_API_URL` before starting, such as `http://192.168.1.20:8080`.
 

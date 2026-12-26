@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 5. Sign-in and accounts |
-| Status | Phase 4 merged into `main` ([pull request 3](https://github.com/kishaunjith-S/Spendly/pull/3)). Phase 5 design drafted, waiting for the owner's approval |
-| Next task | Phase 5 build, after the design is approved |
+| Status | Phase 5 design approved. Part 5a (sign-in and profile) built on branch `phase-5-sign-in-and-accounts`, waiting for the owner's phone check |
+| Next task | Owner checks 5a on the phone, then the 5a pull request, then part 5b (accounts and starting balances) |
 
 ## Completed
 
@@ -37,6 +37,25 @@ Last updated: 26 December 2026
   - A quick-add keypad preview that formats amounts as typed but saves nothing.
   - `BACKEND_BIND` opens the local backend to the Wi-Fi only when the owner sets it.
   - 29 app tests, plus a CI job that runs them and Expo's version checks.
+
+## Phase 5a so far (sign-in and profile)
+
+From the approved [design](superpowers/specs/2026-12-26-phase-5-sign-in-and-accounts-design.md):
+
+- Create an account, log in, log out, and stay logged in after the app is closed. The phone keeps its login token in the Android Keystore through SecureStore; the 15-minute access token is kept only in memory.
+- Login tokens rotate on every use. If an old one is used again, every login from that sign-in ends, since the token may have been stolen.
+- 6-digit email codes to confirm the email and reset a forgotten password. They're stored only as hashes, last 15 minutes, work once, and stop after 5 wrong tries.
+- Settings: edit name and time zone, change password (which logs out other devices), log out, and delete the account with the password.
+- Limits: 10 logins a minute, 5 registrations an hour, and 3 codes per 15 minutes. Over the limit gets 429 with `Retry-After`.
+- Mailpit catches every local email at http://localhost:8025.
+- 67 backend tests and 57 app tests. Expo's 20 checks pass, and the Android bundle builds.
+
+## What Phase 5 shows so far
+
+- A wrong email and a wrong password give the same answer and take the same time, so nobody can find out who has an account. Reset requests always answer 202 for the same reason.
+- Emails go out only after the database change is saved, so a failed save never sends a code that doesn't work.
+- Tests read codes from a recorder instead of a real inbox. The tests share one address, so they raise the limits; one test class checks the real ones.
+- Expo Router 58 has protected screens (`Stack.Protected`), so logged-out people can't reach logged-in screens, even through a link.
 
 ## What Phase 4 shows
 
@@ -81,7 +100,19 @@ Last updated: 26 December 2026
 |---|---|---|
 | `GET /api/v1/health` | Anyone | 200 `{"status":"UP"}`, or 503 `{"status":"DOWN"}` |
 | `GET /api/docs` | Anyone, only when `API_DOCS_ENABLED` is true | The API documentation |
+| `POST /api/v1/auth/register` `{name, email, password}` | Anyone | 201 tokens and profile; 409 `email_taken`; also emails a code |
+| `POST /api/v1/auth/login` `{email, password}` | Anyone | 200 tokens and profile; 401 `invalid_login` |
+| `POST /api/v1/auth/refresh` `{refreshToken}` | Anyone with a login token | 200 new tokens; 401 if used, expired or unknown |
+| `POST /api/v1/auth/logout` `{refreshToken}` | Anyone | 204, always |
+| `POST /api/v1/auth/password-reset/request` `{email}` | Anyone | 202, always |
+| `POST /api/v1/auth/password-reset/confirm` `{email, code, newPassword}` | Anyone | 204, and ends every login; 400 `invalid_code` |
+| `GET` / `PATCH /api/v1/me` `{name?, timeZone?}` | Logged in | The profile |
+| `POST /api/v1/me/email-verification/request` and `/confirm` `{code}` | Logged in | 204; 400 `invalid_code` |
+| `POST /api/v1/me/password` `{currentPassword, newPassword}` | Logged in | 200 new tokens; other logins end |
+| `DELETE /api/v1/me` `{password}` | Logged in | 204; everything is deleted |
 | Anything else | Nobody yet | 401 problem, code `unauthenticated` |
+
+Logged-in requests send `Authorization: Bearer <accessToken>`. Tokens are `{accessToken, refreshToken, expiresIn}`; `expiresIn` is 900 seconds. Limits answer 429 `too_many_requests` with `Retry-After`.
 
 Errors are `application/problem+json` with `code`, `title`, `status`, `detail`, `instance` and `requestId`. Validation errors add `errors: [{field, message}]`. The full list is in section 7.4 of the Phase 3 design.
 
@@ -101,7 +132,9 @@ Errors are `application/problem+json` with `code`, `title`, `status`, `detail`, 
 
 ## Technical debt and bugs
 
-- The backend and app have no features yet, only their foundations.
+- Accounts, expenses and budgets don't exist yet; part 5b adds accounts.
+- Rate limits are counted in memory, so they reset when the backend restarts and won't be shared if a second server is ever added.
+- Local email goes to Mailpit only. A real email service has to be chosen with hosting, by Phase 8.
 - The app still uses Expo's template icon and splash images. A Spendly icon comes with the development build.
 - The owner confirmed "Connected to Spendly" on their phone in Expo Go (26 December 2026). Dark mode and the largest text size haven't been checked on the phone yet.
 - A PostgreSQL installed directly on the owner's computer uses port 5432, so the local `.env` puts the Docker database on 5433.
