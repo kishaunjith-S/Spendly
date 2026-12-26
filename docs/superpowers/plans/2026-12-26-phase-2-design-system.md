@@ -258,14 +258,14 @@ for (const bad of [250, null, undefined, '', '1,000', '1.234', 'abc', '1e5', ' 5
 **Interfaces:**
 - Produces: vector sources that Phase 4 exports to PNG.
 
-- [ ] **Step 1 (Mentor): Draw the files.**
+- [x] **Step 1 (Mentor): Draw the files.**
   - `icon.svg`: 1024 square, full navy background with no rounded corners, because stores and phones apply their own shape.
   - `icon-foreground.svg`: 108 square and transparent, with the S inside the central 66-unit circle, so no Android icon shape cuts it.
   - `icon-monochrome.svg`: the same S in one colour, for Android themed icons.
   - `wordmark.svg`: the icon beside "Spendly", with the letters converted to outlines if a suitable tool is available. Otherwise the wordmark stays as live Figtree text in HTML, and the file is omitted.
-- [ ] **Step 2 (Mentor): Build the preview.** It shows the icon at 192, 48 and 24 pixels, in circle, rounded-square and squircle shapes, on light and dark backgrounds.
-- [ ] **Step 3 (You): Judge it.** At 24 pixels, is it still clearly an S? Does it stand out beside the other finance apps on your phone? Is it too close to any logo you recognise?
-- [ ] **Step 4: Commit after approval:** `feat: add Spendly icon`
+- [x] **Step 2 (Mentor): Build the preview.** It shows the icon at 192, 48 and 24 pixels, in circle, rounded-square and squircle shapes, on light and dark backgrounds.
+- [x] **Step 3 (You): Judge it.** At 24 pixels, is it still clearly an S? Does it stand out beside the other finance apps on your phone? Is it too close to any logo you recognise?
+- [x] **Step 4: Commit after approval:** `feat: add Spendly icon`
 
 ### Task 5: Component kit
 

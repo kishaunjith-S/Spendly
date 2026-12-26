@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <title>Spendly</title>
+  <!-- Android themed icon; the phone replaces the colour. The S stays inside Android's central 66-unit safe circle. -->
+  <path transform="translate(15.6 15.6) scale(1.2)" d="M45 19H26a6.5 6.5 0 0 0 0 13h12a6.5 6.5 0 0 1 0 13H19" fill="none" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round"/>
+</svg>

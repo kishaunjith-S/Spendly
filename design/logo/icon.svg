@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64">
+  <title>Spendly</title>
+  <!-- Square corners on purpose: stores and phones apply their own shape. -->
+  <rect width="64" height="64" fill="#0E1B3D"/>
+  <path d="M45 19H26a6.5 6.5 0 0 0 0 13h12a6.5 6.5 0 0 1 0 13H19" fill="none" stroke="#7FE3BF" stroke-width="7.5" stroke-linecap="round"/>
+</svg>

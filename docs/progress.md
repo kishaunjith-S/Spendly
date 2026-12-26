@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 2. Design system |
-| Status | Tasks 1–3 of 10 complete |
-| Next task | Phase 2, Task 4: Logo and app icon |
+| Status | Tasks 1–4 of 10 complete |
+| Next task | Phase 2, Task 5: Component kit |
 
 ## Completed
 
@@ -18,6 +18,7 @@ Last updated: 26 December 2026
 - New entries use an offline queue on the phone. All balance rules live in the backend.
 - Balance = dated opening balance + entries from that date onwards. Transfers are never spending.
 - Brand direction is Tide, in navy and mint.
+- The app icon is the mint S on a navy tile. The name beside it is live text until a wordmark file is made.
 - The demo uses temporary guest accounts on the real backend.
 - Spring Boot 4.2 replaces 3.5, which no longer gets free fixes.
 - Mobile is built before the web app.
