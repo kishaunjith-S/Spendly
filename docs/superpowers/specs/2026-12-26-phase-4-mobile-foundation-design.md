@@ -1,6 +1,6 @@
 # Spendly: Phase 4 design, mobile foundation
 
-Status: draft, waiting for the owner's approval
+Status: approved by the owner on 26 December 2026
 Date: 26 December 2026
 Builds on: [Phase 1 design](2026-12-26-spendly-phase-1-design.md) (sections 6, 11 and 12), [design system](../../design-system.md), [Phase 3 design](2026-12-26-phase-3-backend-foundation-design.md)
 
@@ -57,13 +57,13 @@ Phase 4 gives Spendly its phone app's skeleton: an Expo app that opens on the ow
 
 ### Versions (checked on 26 December 2026)
 
-Expo SDK 58 (`expo` 58.1.x), React Native 0.89, React 19.3, Expo Router 58, TanStack Query 5, Axios 1.23, Reanimated 4, `react-native-svg` 15, Figtree through `@expo-google-fonts/figtree`, and `jest-expo` 58 for tests. The project is created with `create-expo-app` and pinned through `npx expo install`, so versions match SDK 58. JavaScript, as in the Phase 1 stack.
+Expo SDK 58 (`expo` 58.1.x), React Native 0.88, React 19.3.0 (pinned across the workspace, since two copies of React break the app), Expo Router 58, TanStack Query 5, Axios 1.23, Reanimated 4, `react-native-svg` 15, Figtree through `@expo-google-fonts/figtree`, and `jest-expo` 58 for tests. The project is created with `create-expo-app` and pinned through `npx expo install`, so versions match SDK 58. JavaScript, as in the Phase 1 stack.
 
 ### Folders
 
 ```
 mobile/
-  app/                     Expo Router: each file is a screen
+  app/                     Expo Router: each file is a screen. Tabs come from `expo-router/js-tabs`
     _layout.js             fonts, theme, data loading
     (tabs)/_layout.js      the five tabs
     (tabs)/index.js        Home
