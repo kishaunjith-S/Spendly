@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 5. Sign-in and accounts |
-| Status | Phase 5 design approved. Part 5a (sign-in and profile) built on branch `phase-5-sign-in-and-accounts` and checked on the owner's phone |
-| Next task | The 5a pull request, then part 5b (accounts and starting balances) |
+| Status | Part 5a merged ([pull request 4](https://github.com/kishaunjith-S/Spendly/pull/4)). Part 5b (accounts and starting balances) built on branch `phase-5b-accounts`, waiting for the owner's phone check |
+| Next task | Owner checks 5b on the phone, then the 5b pull request. Phase 6 only after the owner approves |
 
 ## Completed
 
@@ -51,6 +51,18 @@ From the approved [design](superpowers/specs/2026-12-26-phase-5-sign-in-and-acco
 - Checked on the owner's phone (26 December 2026): created an account, confirmed the email with the code from Mailpit, and was still logged in after fully closing and reopening Expo Go.
 - 67 backend tests and 57 app tests. Expo's 20 checks pass, and the Android bundle builds.
 
+## Phase 5b so far (accounts and starting balances)
+
+- Registering creates a Cash account at ₹0 from today. It can be renamed but not archived, so quick add always has somewhere to record cash.
+- After registering, "What do you have today?" asks for money in the bank and in cash, both optional. A bank amount creates a "Bank account"; a cash amount sets the Cash account's starting balance.
+- Six account types: savings, current, cash, credit card, digital wallet and other. A card asks "How much do you owe today?" and stores it as negative.
+- Each account has a starting balance and a starting date, which can't be in the future (a day's allowance).
+- Accounts screen, opened from the balance on Home: every account with its balance, the total after card dues, and archived accounts apart.
+- Edit an account, archive it once its balance is zero, and restore it. The screen says why archiving isn't possible yet.
+- Someone else's account is "not found" everywhere, the same as one that doesn't exist.
+- Totals are added up on the server in exact decimals; the app only shows them.
+- 81 backend tests and 93 app tests.
+
 ## What Phase 5 shows so far
 
 - A wrong email and a wrong password give the same answer and take the same time, so nobody can find out who has an account. Reset requests always answer 202 for the same reason.
@@ -91,6 +103,8 @@ From the approved [design](superpowers/specs/2026-12-26-phase-5-sign-in-and-acco
 - Build first, host later (owner, 26 December 2026). Phase 3 runs locally in Docker; hosting is chosen before testers join, by Phase 8 at the latest. Only free hosting will be considered.
 - Mobile is built before the web app.
 - Phase 4 runs the app in Expo Go; a development build comes before testers (owner, 26 December 2026).
+- The design named V3 for accounts, but 5a used V3 for codes, so accounts are V4 (26 December 2026).
+- Archiving the Cash account answers `cannot_archive`, and restoring over a name in use answers `name_taken`: two error codes the design didn't list (26 December 2026).
 - Password reset and email confirmation use a 6-digit code typed into the app, not a link (owner, 26 December 2026).
 - The phone reaches the local backend over Wi-Fi, opened only by `BACKEND_BIND=0.0.0.0` (26 December 2026).
 - From 26 December 2026, the mentor writes all the code and explains it. The owner reviews and approves designs.
@@ -111,7 +125,13 @@ From the approved [design](superpowers/specs/2026-12-26-phase-5-sign-in-and-acco
 | `POST /api/v1/me/email-verification/request` and `/confirm` `{code}` | Logged in | 204; 400 `invalid_code` |
 | `POST /api/v1/me/password` `{currentPassword, newPassword}` | Logged in | 200 new tokens; other logins end |
 | `DELETE /api/v1/me` `{password}` | Logged in | 204; everything is deleted |
+| `GET /api/v1/accounts` (`?includeArchived=true`) | Logged in | `{accounts, total, cardDues}`; the totals count open accounts only |
+| `POST /api/v1/accounts` `{name, type, openingBalance, openingDate}` | Logged in | 201 the account |
+| `GET` / `PUT /api/v1/accounts/{id}` (PUT adds `version`) | Owner only | The account; 409 `conflict` if the version is old; 404 for anyone else |
+| `POST /api/v1/accounts/{id}/archive` and `/restore` | Owner only | The account; 409 `balance_not_zero`, `cannot_archive` (the Cash account) or `name_taken` |
 | Anything else | Nobody yet | 401 problem, code `unauthenticated` |
+
+An account is `{id, name, type, currency, openingBalance, openingDate, balance, archived, defaultCash, canArchive, version}`, with amounts as text such as `"18500.00"` and dates as `"2026-12-01"`.
 
 Logged-in requests send `Authorization: Bearer <accessToken>`. Tokens are `{accessToken, refreshToken, expiresIn}`; `expiresIn` is 900 seconds. Limits answer 429 `too_many_requests` with `Retry-After`.
 
@@ -133,7 +153,7 @@ Errors are `application/problem+json` with `code`, `title`, `status`, `detail`, 
 
 ## Technical debt and bugs
 
-- Accounts, expenses and budgets don't exist yet; part 5b adds accounts.
+- Expenses and budgets don't exist yet, so every balance equals its starting balance until Phase 6.
 - Rate limits are counted in memory, so they reset when the backend restarts and won't be shared if a second server is ever added.
 - Local email goes to Mailpit only. A real email service has to be chosen with hosting, by Phase 8.
 - The app still uses Expo's template icon and splash images. A Spendly icon comes with the development build.

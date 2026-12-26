@@ -8,7 +8,7 @@ The phone app (Android first) is the main product. A web app and a public demo w
 
 ## Status
 
-Spendly is being built. **There is no app to download yet.** The phone app runs in Expo Go during development and the backend runs on your own computer, and you can create an account and log in, but there are no money accounts or expenses yet.
+Spendly is being built. **There is no app to download yet.** The phone app runs in Expo Go during development and the backend runs on your own computer, and you can create an account, log in and set up your bank, cash and card accounts, but there are no expenses yet.
 
 | Phase | What | Status |
 |---|---|---|
@@ -16,7 +16,7 @@ Spendly is being built. **There is no app to download yet.** The phone app runs 
 | 2 | Design system and screens | Done |
 | 3 | Backend foundation | Done |
 | 4 | Mobile app foundation | Done |
-| 5 | Sign-in and accounts | Sign-in built, being checked; accounts next |
+| 5 | Sign-in and accounts | Sign-in done; accounts built, being checked |
 
 [docs/progress.md](docs/progress.md) has the details, decisions and open questions.
 
