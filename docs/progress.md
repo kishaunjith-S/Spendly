@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 4. Mobile foundation |
-| Status | Phase 3 merged into `main` ([pull request 2](https://github.com/kishaunjith-S/Spendly/pull/2)). Phase 4 design drafted, waiting for the owner's approval |
-| Next task | Phase 4 plan and build, after the design is approved |
+| Status | Phase 4 built on the branch `phase-4-mobile-foundation`. Waiting for the owner to open it on their phone, then review and approve |
+| Next task | Owner: open the app in Expo Go and check it. Then merge Phase 4 and start Phase 5 (sign-in and accounts), after approval |
 
 ## Completed
 
@@ -28,6 +28,22 @@ Last updated: 26 December 2026
   - Only listed websites may call the API (CORS).
   - Docker setup for local use, and CI on GitHub that runs both test suites and checks the backend starts within 512 MB.
   - 32 backend tests, against a real PostgreSQL started by Testcontainers.
+
+- **Phase 4, mobile foundation**, built on 26 December 2026 from the approved [design](superpowers/specs/2026-12-26-phase-4-mobile-foundation-design.md):
+  - An Expo SDK 58 app in `mobile/`, run in Expo Go, with Home, History, Add, Budgets and Insights tabs and a Settings page.
+  - Colours, spacing, text sizes and rupee formatting imported from `@spendly/design`, with Figtree and light and dark following the phone.
+  - A backend client that turns every failure into one shape, sends request IDs, and finds the computer's address on its own.
+  - Settings shows whether the backend is reachable, with Try again.
+  - A quick-add keypad preview that formats amounts as typed but saves nothing.
+  - `BACKEND_BIND` opens the local backend to the Wi-Fi only when the owner sets it.
+  - 29 app tests, plus a CI job that runs them and Expo's version checks.
+
+## What Phase 4 shows
+
+- One React copy only: two copies break React Native apps, so the workspace pins React 19.3.0, the version SDK 58 expects.
+- Expo Router keeps navigation state between tests in a file, so navigation is tested as one journey.
+- React Native Testing Library 14 made presses asynchronous: every `fireEvent` is awaited.
+- Expo's own notes say not to trust remembered APIs; this version moved tabs to `expo-router/js-tabs`, which was checked in the installed package.
 
 ## What Phase 3 shows
 
@@ -55,6 +71,7 @@ Last updated: 26 December 2026
 - Build first, host later (owner, 26 December 2026). Phase 3 runs locally in Docker; hosting is chosen before testers join, by Phase 8 at the latest. Only free hosting will be considered.
 - Mobile is built before the web app.
 - Phase 4 runs the app in Expo Go; a development build comes before testers (owner, 26 December 2026).
+- The phone reaches the local backend over Wi-Fi, opened only by `BACKEND_BIND=0.0.0.0` (26 December 2026).
 - From 26 December 2026, the mentor writes all the code and explains it. The owner reviews and approves designs.
 
 ## API contracts
@@ -83,7 +100,9 @@ Errors are `application/problem+json` with `code`, `title`, `status`, `detail`, 
 
 ## Technical debt and bugs
 
-- The backend has no features yet, only its foundation.
+- The backend and app have no features yet, only their foundations.
+- The app still uses Expo's template icon and splash images. A Spendly icon comes with the development build.
+- The phone check in Expo Go hasn't been done yet; only the owner can do it.
 - A PostgreSQL installed directly on the owner's computer uses port 5432, so the local `.env` puts the Docker database on 5433.
 - The Dockerfile skips tests, because they need Docker. CI runs them before the image is checked.
 - The kit page shows the original components but not the newer ones (picker, list row, choices, balance panel); they're shown in the screens instead.

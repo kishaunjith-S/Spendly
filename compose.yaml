@@ -31,7 +31,8 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
     ports:
-      - "127.0.0.1:8080:8080"
+      # This computer only, unless BACKEND_BIND=0.0.0.0 in .env opens it to the Wi-Fi for phone testing.
+      - "${BACKEND_BIND:-127.0.0.1}:8080:8080"
     # The same limit as a small free hosting plan, so memory problems show up here first.
     mem_limit: 512m
 

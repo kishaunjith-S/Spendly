@@ -8,14 +8,15 @@ The phone app (Android first) is the main product. A web app and a public demo w
 
 ## Status
 
-Spendly is being built. **There is no app to download yet.** The backend runs on your own computer, but so far it only has a health check: no accounts or expenses.
+Spendly is being built. **There is no app to download yet.** The phone app runs in Expo Go during development and the backend runs on your own computer, but neither has accounts or expenses yet.
 
 | Phase | What | Status |
 |---|---|---|
 | 1 | Planning: scope, money rules, architecture, brand | Done |
 | 2 | Design system and screens | Done |
-| 3 | Backend foundation | Built, waiting for the owner's approval |
-| 4 | Mobile app foundation | Next, after approval |
+| 3 | Backend foundation | Done |
+| 4 | Mobile app foundation | Built, waiting for the owner's check on their phone |
+| 5 | Sign-in and accounts | Next, after approval |
 
 [docs/progress.md](docs/progress.md) has the details, decisions and open questions.
 
@@ -49,6 +50,38 @@ cd backend; .\mvnw.cmd verify
 ```
 
 To check that it runs within 512 MB, as on a small free hosting plan, run `scripts/check-memory.sh` from Git Bash.
+
+## Running the app on your phone
+
+You need Node 24, Docker, an Android phone with **Expo Go** from the Play Store, and the phone on the same Wi-Fi as your computer.
+
+1. In `.env`, set `BACKEND_BIND=0.0.0.0` so the phone can reach the backend. Only do this on a trusted home network. Then start the backend:
+
+   ```powershell
+   docker compose up --build
+   ```
+
+   If Windows asks whether Docker may accept connections on private networks, allow it.
+
+2. Start the app:
+
+   ```powershell
+   npm install
+   ```
+
+   ```powershell
+   npm start -w mobile
+   ```
+
+3. Scan the QR code with Expo Go. In the app, tap the profile button on Home to open Settings, which should say "Connected to Spendly".
+
+The app finds your computer's address from Expo. To use another backend, set `EXPO_PUBLIC_API_URL` before starting, such as `http://192.168.1.20:8080`.
+
+To run the app's tests:
+
+```powershell
+npm test -w mobile
+```
 
 ## Looking at the designs
 
@@ -84,6 +117,7 @@ Then open:
 - [Phase 1 design](docs/superpowers/specs/2026-12-26-spendly-phase-1-design.md): what the first release does and why
 - [Design system](docs/design-system.md): when to use each colour, text style and component
 - [Phase 2 plan](docs/superpowers/plans/2026-12-26-phase-2-design-system.md)
+- [Phase 4 design](docs/superpowers/specs/2026-12-26-phase-4-mobile-foundation-design.md): the phone app's foundation
 - [Phase 3 design](docs/superpowers/specs/2026-12-26-phase-3-backend-foundation-design.md) and [plan](docs/superpowers/plans/2026-12-26-phase-3-backend-foundation.md): how the backend starts, handles errors and stays locked down
 - [Progress](docs/progress.md)
 

@@ -19,6 +19,19 @@ jobs:
       - run: npm ci
       - run: npm test -w design
 
+  mobile:
+    name: Mobile app tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test -w mobile
+      # Checks that every library matches Expo SDK 58.
+      - run: npm run doctor -w mobile
+
   backend:
     name: Backend tests
     runs-on: ubuntu-latest
