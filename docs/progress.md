@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 5. Sign-in and accounts |
-| Status | Phase 5 design approved. Part 5a (sign-in and profile) built on branch `phase-5-sign-in-and-accounts`, waiting for the owner's phone check |
-| Next task | Owner checks 5a on the phone, then the 5a pull request, then part 5b (accounts and starting balances) |
+| Status | Phase 5 design approved. Part 5a (sign-in and profile) built on branch `phase-5-sign-in-and-accounts` and checked on the owner's phone |
+| Next task | The 5a pull request, then part 5b (accounts and starting balances) |
 
 ## Completed
 
@@ -48,6 +48,7 @@ From the approved [design](superpowers/specs/2026-12-26-phase-5-sign-in-and-acco
 - Settings: edit name and time zone, change password (which logs out other devices), log out, and delete the account with the password.
 - Limits: 10 logins a minute, 5 registrations an hour, and 3 codes per 15 minutes. Over the limit gets 429 with `Retry-After`.
 - Mailpit catches every local email at http://localhost:8025.
+- Checked on the owner's phone (26 December 2026): created an account, confirmed the email with the code from Mailpit, and was still logged in after fully closing and reopening Expo Go.
 - 67 backend tests and 57 app tests. Expo's 20 checks pass, and the Android bundle builds.
 
 ## What Phase 5 shows so far
