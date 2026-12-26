@@ -5,8 +5,8 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 2. Design system |
-| Status | Task 1 of 10 complete |
-| Next task | Phase 2, Task 2: Sizes and CSS variables |
+| Status | Tasks 1–3 of 10 complete |
+| Next task | Phase 2, Task 4: Logo and app icon |
 
 ## Completed
 
@@ -21,6 +21,7 @@ Last updated: 26 December 2026
 - The demo uses temporary guest accounts on the real backend.
 - Spring Boot 4.2 replaces 3.5, which no longer gets free fixes.
 - Mobile is built before the web app.
+- From 26 December 2026, the mentor writes all the code and explains it. The owner reviews and approves designs.
 
 ## API contracts
 

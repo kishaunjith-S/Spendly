@@ -1,6 +1,6 @@
 # Phase 2: Tide Design System Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. The project owner writes the steps marked **You**; do not complete those for them unless asked.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Coding steps marked **You** are done by the agent; design reviews marked **You** still need the project owner.
 
 **Goal:** Turn the approved Tide direction into tested shared values, a component kit and approved mockups for every remaining first-release screen.
 
@@ -12,7 +12,7 @@
 
 ## How we work through this
 
-Each task starts with a short explanation, then you write the **You** steps. I review your actual code before we continue. **Mentor** steps are mine: drawing screens and checking details, with every choice explained. We stop after each task so you can ask questions.
+**Changed on 26 December 2026 at the owner's request:** the mentor writes all the code and explains it. Coding steps marked **You** below are now the mentor's. The owner still reviews and approves designs.
 
 | Task | Who leads | What you learn |
 |---|---|---|
@@ -167,9 +167,11 @@ Values, in pixels unless noted:
 - `type` as `[size, line height, weight]`: `label [12, 16, 500]`, `small [13, 18, 500]`, `body [15, 22, 400]`, `strong [15, 22, 600]`, `title [23, 28, 600]`, `figure [40, 44, 600]`, `entry [56, 60, 600]`
 - `motion` in milliseconds: `quick 120`, `standard 220`
 
+In CSS, text sizes are written in `rem` (pixels ÷ 16) so they follow the reader's text size setting.
+
 The interface is flat. Only sheets and dialogs get a shadow: `0 -8px 32px rgb(10 18 38 / 0.18)`, as `--shadow-sheet`.
 
-- [ ] **Step 1 (You): Write the failing tests.**
+- [x] **Step 1 (You): Write the failing tests.**
 
 ```js
 import test from 'node:test';
@@ -183,7 +185,7 @@ test('names become kebab-case variables', () => {
   assert.match(css, /--space-lg: 16px;/);
   assert.match(css, /--radius-pill: 999px;/);
   assert.match(css, /--motion-quick: 120ms;/);
-  assert.match(css, /--type-title: 600 23px\/28px var\(--font\);/);
+  assert.match(css, /--type-title: 600 1\.4375rem\/1\.75rem var\(--font\);/);
 });
 
 test('dark follows the device unless the page chooses a theme', () => {
@@ -194,15 +196,15 @@ test('dark follows the device unless the page chooses a theme', () => {
 });
 ```
 
-- [ ] **Step 2 (You): Run them.** `npm test -w design`. Expected: the new file fails, and Task 1 still passes.
+- [x] **Step 2 (You): Run them.** `npm test -w design`. Expected: the new file fails, and Task 1 still passes.
 
-- [ ] **Step 3 (You): Implement `scale.js` and `toCss()`.** Light values go in `:root`. Dark colours appear twice, once for each selector in the test. `--font` is `Figtree, system-ui, sans-serif`.
+- [x] **Step 3 (You): Implement `scale.js` and `toCss()`.** Light values go in `:root`. Dark colours appear twice, once for each selector in the test. `--font` is `Figtree, system-ui, sans-serif`.
 
-- [ ] **Step 4 (You): Write `build-css.js`.** It creates `design/dist/` if needed and writes `toCss()` to `tokens.css`, using paths based on `import.meta.url` so it works from any folder.
+- [x] **Step 4 (You): Write `build-css.js`.** It creates `design/dist/` if needed and writes `toCss()` to `tokens.css`, using paths based on `import.meta.url` so it works from any folder.
 
-- [ ] **Step 5 (You): Verify.** `npm test -w design` passes, and `npm run build -w design` creates `design/dist/tokens.css`.
+- [x] **Step 5 (You): Verify.** `npm test -w design` passes, and `npm run build -w design` creates `design/dist/tokens.css`.
 
-- [ ] **Step 6: Review together, then commit:** `feat: generate CSS variables from design values`
+- [x] **Step 6: Review together, then commit:** `feat: generate CSS variables from design values`
 
 ### Task 3: Rupee formatting
 
@@ -215,7 +217,7 @@ test('dark follows the device unless the page chooses a theme', () => {
 
 Rules: accept an optional `-`, digits, and up to two decimal places. Hide `.00`; otherwise always show two decimal places. Use the true minus sign `−`, placed before `₹`. Throw a `TypeError` for anything else, without including the amount in the message.
 
-- [ ] **Step 1 (You): Write the failing tests.**
+- [x] **Step 1 (You): Write the failing tests.**
 
 ```js
 import test from 'node:test';
@@ -241,13 +243,13 @@ for (const bad of [250, null, undefined, '', '1,000', '1.234', 'abc', '1e5', ' 5
   test(`rejects ${JSON.stringify(bad)}`, () => assert.throws(() => formatRupees(bad), TypeError));
 ```
 
-- [ ] **Step 2 (You): Run them and see them fail.**
+- [x] **Step 2 (You): Run them and see them fail.**
 
-- [ ] **Step 3 (You): Implement `formatRupees`.** Check the text with one regular expression, remove leading zeros, keep the last three digits together, then group the rest in twos. Don't use `Number`, `parseFloat` or `Intl.NumberFormat`.
+- [x] **Step 3 (You): Implement `formatRupees`.** Check the text with one regular expression, remove leading zeros, keep the last three digits together, then group the rest in twos. Don't use `Number`, `parseFloat` or `Intl.NumberFormat`.
 
-- [ ] **Step 4 (You): Run all tests.** Expected: all pass. The 17-digit case proves no precision was lost.
+- [x] **Step 4 (You): Run all tests.** Expected: all pass. The 17-digit case proves no precision was lost.
 
-- [ ] **Step 5: Review together, then commit:** `feat: add exact rupee formatting`
+- [x] **Step 5: Review together, then commit:** `feat: add exact rupee formatting`
 
 ### Task 4: Logo and app icon
 
