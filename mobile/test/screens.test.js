@@ -16,19 +16,33 @@ beforeEach(async () => {
 });
 
 describe('quick add preview', () => {
-  it('shows the typed amount in rupees without saving', async () => {
+  const amountBox = () => screen.getByLabelText('Amount');
+
+  it('opens the phone’s number keyboard and shows the amount in rupees without saving', async () => {
     await renderRouter('./app', { initialUrl: '/add' });
-    for (const key of ['1', '2', '5', '0', '0']) await fireEvent.press(screen.getByRole('button', { name: key }));
-    expect(screen.getByLabelText('Amount')).toHaveTextContent('₹12,500');
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete last digit' }));
-    expect(screen.getByLabelText('Amount')).toHaveTextContent('₹1,250');
+    expect(amountBox().props.keyboardType).toBe('decimal-pad');
+    await fireEvent.changeText(amountBox(), '12500');
+    expect(amountBox().props.value).toBe('₹12,500');
+    await fireEvent.changeText(amountBox(), '₹12,50'); // the last digit deleted
+    expect(amountBox().props.value).toBe('₹1,250');
     expect(healthCalls()).toBe(0);
   });
 
-  it('allows at most two digits after the point', async () => {
+  it('keeps it a valid amount whatever is typed or pasted', async () => {
     await renderRouter('./app', { initialUrl: '/add' });
-    for (const key of ['9', 'Point', '5', '0', '7']) await fireEvent.press(screen.getByRole('button', { name: key }));
-    expect(screen.getByLabelText('Amount')).toHaveTextContent('₹9.50');
+    for (const [typed, shown] of [
+      ['9.507', '₹9.50'],
+      ['9.5.0', '₹9.50'],
+      ['12a3', '₹123'],
+      ['-450', '₹450'],
+      ['0005', '₹5'],
+      ['.5', '₹0.5'],
+      ['1234567890', '₹12,34,56,789'],
+      ['', ''],
+    ]) {
+      await fireEvent.changeText(amountBox(), typed);
+      expect(amountBox().props.value).toBe(shown);
+    }
   });
 });
 

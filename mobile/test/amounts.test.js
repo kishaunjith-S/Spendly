@@ -1,4 +1,4 @@
-import { amountForField, readAmount } from '../src/money/amountInput';
+import { amountForField, cleanTyped, readAmount, showTyped } from '../src/money/amountInput';
 import { formatDate, todayIn } from '../src/money/dates';
 
 describe('reading a typed amount', () => {
@@ -56,5 +56,27 @@ describe('dates', () => {
 
   it('formats a date the way people in India write it', () => {
     expect(formatDate('2026-12-01')).toBe('1 Dec 2026');
+  });
+});
+
+describe('typing an amount in the Add screen', () => {
+  it.each([
+    ['1250', '1250'],
+    ['₹1,250.5', '1250.5'],
+    ['12.345', '12.34'],
+    ['1.2.3', '1.23'],
+    ['00012', '12'],
+    ['0.5', '0.5'],
+    ['.', '0.'],
+    ['abc', ''],
+  ])('%s keeps %s', (typed, kept) => {
+    expect(cleanTyped(typed)).toBe(kept);
+  });
+
+  it('shows it as typed, with Indian grouping', () => {
+    expect(showTyped('125000')).toBe('₹1,25,000');
+    expect(showTyped('12500.5')).toBe('₹12,500.5');
+    expect(showTyped('7.')).toBe('₹7.');
+    expect(showTyped('')).toBe('');
   });
 });
