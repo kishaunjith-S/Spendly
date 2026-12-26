@@ -67,7 +67,7 @@ const editAccount = screen(`${back}<h3>Digital wallet</h3><div><span class="mute
   ${bottom('<button class="btn btn-quiet" disabled aria-describedby="why">Archive account</button>', '<p class="muted" id="why">Move the remaining ₹1,500 to another account first. Archiving hides an account and keeps its history.</p>')}`);
 
 const categories = screen(`${back}<div class="topbar"><h3 style="margin:0;font:var(--type-title)">Categories</h3>${link('Add')}</div>${segmented('Type', ['Expense', 'Income'])}
-  <div class="list">${[['food', 'Food', '₹8,000 budget'], ['groceries', 'Groceries'], ['transport', 'Transport', '₹4,000 budget'], ['fuel', 'Fuel'], ['shopping', 'Shopping', '₹3,000 budget'], ['bills', 'Bills', '₹2,500 budget'], ['heart', 'Health'], ['book', 'Education']].map(([image, name, note = '']) => listRow(name, { image, note })).join('')}</div>`);
+  <div class="list">${[['food', 'Food', '₹8,000 budget'], ['groceries', 'Groceries'], ['transport', 'Transport', '₹4,000 budget'], ['fuel', 'Fuel'], ['shopping', 'Shopping', '₹3,000 budget'], ['heart', 'Health'], ['book', 'Education'], ['home', 'Rent', '₹9,000 budget'], ['bills', 'Bills', '₹2,500 budget']].map(([image, name, note = '']) => listRow(name, { image, note })).join('')}</div>`);
 
 const editCategory = screen(`${back}<h3>Edit category</h3>${field('Name', { value: 'Food' })}
   <p class="label">Icon</p><div class="choices">${['food', 'groceries', 'transport', 'fuel', 'shopping', 'bills', 'heart', 'book', 'gift', 'home'].map((name, index) => `<button class="choice" aria-label="${name}" aria-pressed="${index === 0}">${icon(name)}</button>`).join('')}</div>

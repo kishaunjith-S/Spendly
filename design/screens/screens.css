@@ -2,7 +2,7 @@
 
 .page-head, .group { padding: var(--space-xxxl) max(4vw, var(--space-lg)); }
 .page-head { padding-bottom: 0; max-width: 820px; }
-.page-head h1 { margin: 0 0 var(--space-sm); font: var(--type-figure); letter-spacing: -0.03em; }
+.page-head h1 { margin: 0 0 var(--space-sm); font: var(--type-figure); font-size: min(2.5rem, 11vw); letter-spacing: -0.03em; }
 .page-head p { margin: 0; }
 .group h2 { margin: 0 0 var(--space-xl); font: var(--type-title); letter-spacing: -0.02em; }
 .group:nth-of-type(even) { background: var(--color-surface); }

@@ -385,11 +385,11 @@ test('motion is reduced when the user asks', () => {
 
 **Files:** create `docs/design-system.md` and `README.md`; modify `docs/progress.md`.
 
-- [ ] **Step 1: Run a design review** of every screen together in light and dark, checking spacing, wording, names, matching sample figures and 200% text.
-- [ ] **Step 2: Fix what it finds,** then rerun `npm test -w design`.
-- [ ] **Step 3 (You): Write `docs/design-system.md`:** when to use each colour, type size and component, with one good and one bad example each for mint and alert. Explaining it in your own words shows what has sunk in.
-- [ ] **Step 4 (Mentor): Write `README.md`:** what Spendly is, its real current status, how to run the design tests, and links to the documents.
-- [ ] **Step 5: Update `docs/progress.md`** with what we built, what you learned, open issues and the next task.
+- [x] **Step 1: Run a design review** of every screen together in light and dark, checking spacing, wording, names, matching sample figures and 200% text.
+- [x] **Step 2: Fix what it finds,** then rerun `npm test -w design`.
+- [x] **Step 3 (You): Write `docs/design-system.md`:** when to use each colour, type size and component, with one good and one bad example each for mint and alert. Explaining it in your own words shows what has sunk in.
+- [x] **Step 4 (Mentor): Write `README.md`:** what Spendly is, its real current status, how to run the design tests, and links to the documents.
+- [x] **Step 5: Update `docs/progress.md`** with what we built, what you learned, open issues and the next task.
 - [ ] **Step 6: Commit:** `docs: complete Phase 2 design system`
 
 **Phase 2 is done when** all tests pass, every first-release screen is approved in light, each core screen is approved in dark, and you can explain how one colour change reaches both phone and web.

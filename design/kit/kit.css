@@ -140,7 +140,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .bars i { height: 9px; width: var(--size); min-width: 4px; background: var(--color-chart); border-radius: var(--radius-pill); }
 .bars b { font: var(--type-strong); font-variant-numeric: tabular-nums; text-align: end; }
 .columns { display: flex; align-items: end; gap: var(--space-sm); }
-.columns div { flex: 1; min-width: 0; text-align: center; font: var(--type-label); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.columns div { flex: 1; min-width: 0; text-align: center; font: var(--type-label); font-size: min(0.75rem, 3.3vw); /* six labels always fit side by side */ color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .columns i { display: block; height: var(--size); margin: var(--space-xs) 0; background: var(--track); border-radius: var(--radius-sm) var(--radius-sm) 3px 3px; }
 .columns .is-current { color: var(--color-text); font-weight: 600; }
 .columns .is-current i { background: var(--color-action); }

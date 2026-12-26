@@ -1,0 +1,66 @@
+# Spendly
+
+**Know your money. Own your spending.**
+
+Spendly is a personal finance app for people in India. Its main strength is recording an expense in about three taps: type the amount, tap a category, done, even without a connection. It shows what's left of the month's budget, where the money went, and balances across bank accounts, cash, wallets and cards.
+
+The phone app (Android first) is the main product. A web app and a public demo with sample data will use the same backend.
+
+## Status
+
+Spendly is still being designed. **There is no app to download and no working backend yet.**
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | Planning: scope, money rules, architecture, brand | Done |
+| 2 | Design system and screens | Done, waiting for the owner's approval |
+| 3 | Backend foundation and first deployment | Next |
+
+[docs/progress.md](docs/progress.md) has the details, decisions and open questions.
+
+## Planned technology
+
+- **Phone:** Expo (React Native), with an offline queue in SQLite
+- **Web:** React, Vite, TanStack Query
+- **Backend:** Java 21, Spring Boot 4.2, PostgreSQL, Flyway
+- **Money:** amounts are text in the apps and `NUMERIC(19,2)` / `BigDecimal` on the server, never floating point
+
+## Looking at the designs
+
+You need Node 24 and Python 3.
+
+```powershell
+npm install
+```
+
+```powershell
+npm test -w design
+```
+
+```powershell
+npm run build -w design
+```
+
+```powershell
+python -m http.server 4173 --bind 127.0.0.1 --directory design
+```
+
+Then open:
+
+- http://localhost:4173/kit/ for every component
+- http://localhost:4173/screens/onboarding.html for sign-in and setup
+- http://localhost:4173/screens/manage.html for transfers, accounts, categories, budgets and settings
+- http://localhost:4173/screens/states.html for empty, offline and error screens
+- http://localhost:4173/screens/web-app.html for the clickable web app, with sample data
+- http://localhost:4173/screens/landing.html for the public website
+
+## Documents
+
+- [Phase 1 design](docs/superpowers/specs/2026-12-26-spendly-phase-1-design.md): what the first release does and why
+- [Design system](docs/design-system.md): when to use each colour, text style and component
+- [Phase 2 plan](docs/superpowers/plans/2026-12-26-phase-2-design-system.md)
+- [Progress](docs/progress.md)
+
+## Privacy
+
+Spendly never asks for bank passwords, UPI PINs or card numbers, and doesn't connect to bank accounts. Financial data isn't sent to AI or analytics services.

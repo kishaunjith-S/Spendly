@@ -5,12 +5,25 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 2. Design system |
-| Status | Tasks 1–6 of 10 complete; Task 7 drawn, awaiting the owner's review |
-| Next task | Phase 2, Task 8: Empty, loading, offline and error states |
+| Status | All 10 tasks done; waiting for the owner's approval of the phase |
+| Next task | Phase 3 plan: backend foundation, starting with a hosting comparison (after approval) |
 
 ## Completed
 
 - **Phase 1, planning:** research, first-release scope, money rules, architecture, brand direction and roadmap. The [design](superpowers/specs/2026-12-26-spendly-phase-1-design.md) was approved on 26 December 2026.
+- **Phase 2, design system** (branch `phase-2-design-system`, not merged yet):
+  - Shared colours, spacing, text sizes and rupee formatting in `design/src`, with 42 tests, including contrast for every text pair.
+  - The app icon, in navy.
+  - A component kit for the web.
+  - Screens for sign-in and setup, managing money, empty, offline and error states, the web app (clickable, with tested sample data) and the landing page.
+  - The [design system guide](design-system.md) and the README.
+
+## What Phase 2 shows
+
+- A colour is changed in one place, `design/src/colors.js`. Tests check its contrast, the build turns it into CSS for the web, and the phone app will import the same file.
+- Names describe purpose (`alert`, `textMuted`), so dark mode only swaps values.
+- Checking at 360 pixels and 200% text finds problems screenshots miss: overlapping amounts, a heading running off screen, chart labels too wide.
+- Amounts stay as text or whole paise, never floating point.
 
 ## Key decisions
 
@@ -30,15 +43,19 @@ None yet.
 
 ## Open questions
 
+- The owner hasn't yet reviewed the Phase 2 screens against the plan's review steps (as a new user, finding dead ends, and comparing with a fintech site they admire).
+
 - Is the name Spendly free to use? Trademarks and store names are unchecked.
 - Which hosting? To be compared at the start of Phase 3.
 
 ## Technical debt and bugs
 
-No known bugs. No application code exists yet, only the design package.
+- No application code exists yet, only the design package.
+- The kit page shows the original components but not the newer ones (picker, list row, choices, balance panel); they're shown in the screens instead.
+- The logo has no wordmark file, because the Figtree font file hasn't been downloaded.
 
 ## Viewing the design pages
 
 1. `npm run build -w design`
 2. `python -m http.server 4173 --bind 127.0.0.1 --directory design`
-3. Open `http://localhost:4173/kit/`, or `onboarding.html` and `manage.html` under `http://localhost:4173/screens/`
+3. Open `http://localhost:4173/kit/`, or `onboarding.html`, `manage.html`, `states.html`, `web-app.html` and `landing.html` under `http://localhost:4173/screens/`

@@ -40,9 +40,16 @@ export const status = '<div class="status" aria-hidden="true"><span>9:41</span><
 
 export const back = `<button class="back" aria-label="Back">${icon('back')}</button>`;
 
+let phones = 0;
 /** A phone with a caption. Theme is 'light' or 'dark'. */
-export const phone = (title, note, body, theme = 'light') =>
-  `<figure><div class="phone" data-theme="${theme}">${body}</div><figcaption><b>${title}</b>${note}</figcaption></figure>`;
+export function phone(title, note, body, theme = 'light') {
+  // The same screen can be drawn twice, in light and dark. Giving each phone its own ids
+  // keeps every label joined to its own input instead of the first copy's.
+  const own = `p${(phones += 1)}-`;
+  const unique = body.replace(/(\s(?:id|for|aria-describedby|aria-labelledby|data-reveal)=")([^"]+)"/g,
+    (match, start, ids) => `${start}${ids.split(' ').map((id) => own + id).join(' ')}"`);
+  return `<figure><div class="phone" data-theme="${theme}">${unique}</div><figcaption><b>${title}</b>${note}</figcaption></figure>`;
+}
 
 /** The standard screen: status bar, then padded content. */
 export const screen = (body) => `${status}<div class="screen">${body}</div>`;
