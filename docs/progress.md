@@ -4,9 +4,9 @@ Last updated: 26 December 2026
 
 | | |
 |---|---|
-| Current phase | 3. Backend foundation |
-| Status | Phase 3 built on the branch `phase-3-backend-foundation`, waiting for the owner's review and approval |
-| Next task | Merge Phase 3, then Phase 4 (mobile app foundation), after the owner approves |
+| Current phase | 4. Mobile foundation |
+| Status | Phase 3 merged into `main` ([pull request 2](https://github.com/kishaunjith-S/Spendly/pull/2)). Phase 4 design drafted, waiting for the owner's approval |
+| Next task | Phase 4 plan and build, after the design is approved |
 
 ## Completed
 
@@ -18,7 +18,7 @@ Last updated: 26 December 2026
   - Screens for sign-in and setup, managing money, empty, offline and error states, the web app (clickable, with tested sample data) and the landing page.
   - The [design system guide](design-system.md) and the README.
 
-- **Phase 3, backend foundation**, built on 26 December 2026. The [design](superpowers/specs/2026-12-26-phase-3-backend-foundation-design.md) was approved that day; the owner asked for it to be built without reviewing the [plan](superpowers/plans/2026-12-26-phase-3-backend-foundation.md) first.
+- **Phase 3, backend foundation**, built and merged on 26 December 2026. The [design](superpowers/specs/2026-12-26-phase-3-backend-foundation-design.md) was approved that day; the owner asked for it to be built without reviewing the [plan](superpowers/plans/2026-12-26-phase-3-backend-foundation.md) first.
   - A Spring Boot 4.2 backend in `backend/`, with PostgreSQL and the first database change (the `citext` extension, for emails in Phase 5).
   - `GET /api/v1/health` answers UP, or 503 DOWN when the database is unreachable.
   - Everything else is refused with 401 until login arrives in Phase 5.
@@ -54,6 +54,7 @@ Last updated: 26 December 2026
 - Spring Boot 4.2 replaces 3.5, which no longer gets free fixes.
 - Build first, host later (owner, 26 December 2026). Phase 3 runs locally in Docker; hosting is chosen before testers join, by Phase 8 at the latest. Only free hosting will be considered.
 - Mobile is built before the web app.
+- Phase 4 runs the app in Expo Go; a development build comes before testers (owner, 26 December 2026).
 - From 26 December 2026, the mentor writes all the code and explains it. The owner reviews and approves designs.
 
 ## API contracts
