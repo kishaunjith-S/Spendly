@@ -7,6 +7,7 @@ export function checkFields(values) {
   const errors = {};
   if ('name' in values && !values.name.trim()) errors.name = 'Enter your name';
   if ('email' in values && !EMAIL.test(values.email.trim())) errors.email = 'Enter an email such as name@example.com';
+  if ('currentPassword' in values && !values.currentPassword) errors.currentPassword = 'Enter your current password';
   for (const key of ['password', 'newPassword']) {
     if (key in values && values[key].length < 8) errors[key] = 'Use at least 8 characters';
   }

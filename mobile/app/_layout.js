@@ -51,6 +51,10 @@ export default function RootLayout() {
         <Stack.Protected guard={signedIn} redirectTo="(auth)/welcome">
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="confirm-email" options={{ title: '' }} />
+          <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
+          <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
+          <Stack.Screen name="delete-account" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
           <Stack.Screen name="(auth)/welcome" options={{ headerShown: false }} />
