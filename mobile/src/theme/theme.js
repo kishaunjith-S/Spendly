@@ -37,6 +37,7 @@ export const textPairs = [
   ['onHeroMuted', 'hero'],
   ['onAction', 'action'],
   ['positive', 'bg'],
+  ['positive', 'surface'],
   ['alert', 'bg'],
   ['alert', 'surface'],
 ];
