@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @Component
 class RequiredSettings implements BeanFactoryPostProcessor, EnvironmentAware {
 
-    static final List<String> REQUIRED = List.of("DATABASE_USER", "DATABASE_PASSWORD");
+    static final List<String> REQUIRED = List.of("DATABASE_USER", "DATABASE_PASSWORD", "JWT_SECRET");
 
     private Environment environment;
 
@@ -34,6 +34,10 @@ class RequiredSettings implements BeanFactoryPostProcessor, EnvironmentAware {
             // Names only: a value must never appear in a message or log.
             throw new IllegalStateException("Missing required setting(s): " + String.join(", ", missing)
                     + ". Copy .env.example to .env and fill them in, or set them as environment variables.");
+        }
+        // HS256 needs a key of at least 256 bits; a shorter one is easy to guess.
+        if (environment.getProperty("JWT_SECRET").getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("JWT_SECRET must be at least 32 bytes. See .env.example for how to make one.");
         }
     }
 

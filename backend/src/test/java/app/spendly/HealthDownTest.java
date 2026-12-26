@@ -30,6 +30,7 @@ class HealthDownTest {
         registry.add("DATABASE_URL", POSTGRES::getJdbcUrl);
         registry.add("DATABASE_USER", POSTGRES::getUsername);
         registry.add("DATABASE_PASSWORD", POSTGRES::getPassword);
+        registry.add("JWT_SECRET", () -> ApiTestBase.TEST_JWT_SECRET);
     }
 
     @Value("${local.server.port}")

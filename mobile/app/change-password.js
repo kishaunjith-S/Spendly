@@ -1,0 +1,33 @@
+import { router } from 'expo-router';
+
+import { AppText } from '../src/components/AppText';
+import { Button } from '../src/components/Button';
+import { Notice } from '../src/components/Notice';
+import { Screen } from '../src/components/Screen';
+import { TextField } from '../src/components/TextField';
+import { authApi } from '../src/api/auth';
+import { session } from '../src/auth/session';
+import { useForm } from '../src/auth/useForm';
+
+export default function ChangePassword() {
+  const form = useForm({ currentPassword: '', newPassword: '' });
+  const change = () =>
+    form.submit(async ({ currentPassword, newPassword }) => {
+      // The server ends every login and hands this phone new tokens, so it stays logged in.
+      await session.replaceTokens(await authApi.changePassword(currentPassword, newPassword));
+      router.dismissTo({ pathname: '/settings', params: { changed: '1' } });
+    });
+
+  return (
+    <Screen edges={[]}>
+      <AppText color="textMuted">Other phones and browsers will be logged out. This phone stays logged in.</AppText>
+      {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
+      <TextField label="Current password" value={form.values.currentPassword} onChangeText={form.set('currentPassword')}
+        error={form.errors.currentPassword} secure autoComplete="current-password" textContentType="password" />
+      <TextField label="New password" value={form.values.newPassword} onChangeText={form.set('newPassword')}
+        error={form.errors.newPassword} secure hint="At least 8 characters. A few unrelated words work well."
+        autoComplete="new-password" textContentType="newPassword" />
+      <Button label={form.busy ? 'Changing…' : 'Change password'} onPress={change} disabled={form.busy} />
+    </Screen>
+  );
+}
