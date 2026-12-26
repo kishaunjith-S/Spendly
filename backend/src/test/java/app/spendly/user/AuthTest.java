@@ -183,6 +183,7 @@ class AuthTest extends ApiTestBase {
         var refresh = register(email).path("refreshToken").asString();
         login(email, PASSWORD, 200);
 
+        awaitLog(output, "POST /api/v1/auth/login 200"); // the log is complete before it is checked
         assertThat(output.getAll()).doesNotContain(PASSWORD, refresh, email);
     }
 }

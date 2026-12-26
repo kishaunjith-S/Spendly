@@ -80,4 +80,13 @@ public abstract class ApiTestBase {
     protected URI uri(String path) {
         return URI.create("http://localhost:" + port + path);
     }
+
+    /**
+     * Waits for a line to reach the captured log. The request log is written after the response
+     * is sent, so a test that checks straight away can look before the line exists.
+     */
+    protected static void awaitLog(org.springframework.boot.test.system.CapturedOutput output, String text) {
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(5))
+                .untilAsserted(() -> org.assertj.core.api.Assertions.assertThat(output.getAll()).contains(text));
+    }
 }

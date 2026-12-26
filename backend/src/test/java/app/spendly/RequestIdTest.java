@@ -43,7 +43,8 @@ class RequestIdTest extends ApiTestBase {
     void eachRequestIsLoggedWithoutPrivateDetails(CapturedOutput output) throws Exception {
         get("/api/v1/me?email=meera@example.com", "X-Request-Id", "log-check-1", "Authorization", "Bearer secret-token");
 
-        assertThat(output.getOut()).contains("log-check-1").contains("GET /api/v1/me 401");
+        awaitLog(output, "GET /api/v1/me 401");
+        assertThat(output.getOut()).contains("log-check-1");
         assertThat(output.getOut()).doesNotContain("meera@example.com", "secret-token");
     }
 
