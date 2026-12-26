@@ -5,13 +5,13 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 2. Design system |
-| Status | All 10 tasks done; waiting for the owner's approval of the phase |
+| Status | Phase 2 approved by the owner on 26 December 2026; not yet merged into `main` |
 | Next task | Phase 3 plan: backend foundation, starting with a hosting comparison (after approval) |
 
 ## Completed
 
 - **Phase 1, planning:** research, first-release scope, money rules, architecture, brand direction and roadmap. The [design](superpowers/specs/2026-12-26-spendly-phase-1-design.md) was approved on 26 December 2026.
-- **Phase 2, design system** (branch `phase-2-design-system`, not merged yet):
+- **Phase 2, design system**, approved on 26 December 2026 (branch `phase-2-design-system`, not merged yet):
   - Shared colours, spacing, text sizes and rupee formatting in `design/src`, with 42 tests, including contrast for every text pair.
   - The app icon, in navy.
   - A component kit for the web.
@@ -43,7 +43,7 @@ None yet.
 
 ## Open questions
 
-- The owner hasn't yet reviewed the Phase 2 screens against the plan's review steps (as a new user, finding dead ends, and comparing with a fintech site they admire).
+- The owner approved Phase 2 without doing the plan's separate review steps (as a new user, finding dead ends, and comparing with a fintech site). They can still do them before launch.
 
 - Is the name Spendly free to use? Trademarks and store names are unchecked.
 - Which hosting? To be compared at the start of Phase 3.
