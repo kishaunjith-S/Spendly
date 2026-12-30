@@ -7,6 +7,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import app.spendly.common.FieldProblem;
+
 /** Categories. Every method takes the owner, so nobody reaches another person's categories. */
 @Service
 public class CategoryService {
@@ -26,6 +28,21 @@ public class CategoryService {
     @Transactional
     public void createDefaults(UUID userId) {
         jdbc.queryForList("select copy_default_categories(?)", userId);
+    }
+
+    /**
+     * Refuses a category that doesn't exist, isn't this person's, or is the wrong kind for the
+     * transaction. Archived ones are allowed: a queued expense may predate the archiving.
+     */
+    @Transactional(readOnly = true)
+    public Category requireUsable(UUID userId, UUID categoryId, String kind) {
+        var category = categories.findByIdAndUserId(categoryId, userId)
+                .orElseThrow(() -> new FieldProblem("categoryId", "Choose one of your categories."));
+        if (!category.getKind().equals(kind)) {
+            throw new FieldProblem("categoryId", kind.equals("income") ? "Choose an income category."
+                    : "Choose an expense category.");
+        }
+        return category;
     }
 
     @Transactional(readOnly = true)

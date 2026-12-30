@@ -69,6 +69,12 @@ class Account {
         this.updatedAt = now;
     }
 
+    /** Reopened by a new entry while another open account has taken its name. */
+    void restoreAs(String name, Instant now) {
+        this.name = name;
+        restore(now);
+    }
+
     void restore(Instant now) {
         this.archivedAt = null;
         this.updatedAt = now;

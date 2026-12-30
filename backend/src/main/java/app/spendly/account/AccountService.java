@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,6 +37,14 @@ public class AccountService {
     }
 
     record Details(String name, String type, BigDecimal openingBalance, LocalDate openingDate) {}
+
+    /** One signed amount a transaction puts on one account. */
+    public record EntryLine(UUID accountId, BigDecimal amount) {}
+
+    /** An archived account that a change brought back, so the app can say so. */
+    public record Reopened(String id, String name) {}
+
+    private static final String RESTORED = " (restored)";
 
     /** The listed accounts, with every balance worked out in one query. */
     record Totals(List<Account> accounts, Map<UUID, BigDecimal> balances, BigDecimal total, BigDecimal cardDues) {
@@ -105,6 +114,58 @@ public class AccountService {
             account.restore(clock.instant());
         }
         return account;
+    }
+
+    /** Refuses an account that doesn't exist or isn't this person's. Archived ones are allowed. */
+    @Transactional(readOnly = true)
+    public void requireUsable(UUID userId, UUID accountId, String field) {
+        if (accounts.findByIdAndUserId(accountId, userId).isEmpty()) {
+            throw new FieldProblem(field, "Choose one of your accounts.");
+        }
+    }
+
+    /**
+     * Replaces a transaction's entries in the caller's database transaction. Then every archived
+     * account it touched, before or after, reopens if its balance is no longer zero, so money never
+     * disappears from the total. An empty list removes the entries, as a delete does.
+     */
+    @Transactional
+    public List<Reopened> replaceEntries(UUID userId, UUID transactionId, LocalDate localDate, List<EntryLine> lines) {
+        var touched = new LinkedHashSet<UUID>();
+        for (var old : entries.findByTransactionId(transactionId)) touched.add(old.getAccountId());
+        entries.deleteByTransaction(transactionId);
+        for (var line : lines) {
+            requireUsable(userId, line.accountId(), "accountId");
+            entries.save(new AccountEntry(userId, transactionId, line.accountId(), line.amount(), localDate));
+            touched.add(line.accountId());
+        }
+        entries.flush();
+        var reopened = new java.util.ArrayList<Reopened>();
+        for (var accountId : touched) {
+            var account = get(userId, accountId);
+            if (account.isArchived() && balanceOf(account).signum() != 0) {
+                reopen(account);
+                reopened.add(new Reopened(account.getId().toString(), account.getName()));
+            }
+        }
+        return reopened;
+    }
+
+    /** The account an income or expense was recorded against, or null once its entries are gone. */
+    @Transactional(readOnly = true)
+    public UUID accountOfEntry(UUID transactionId) {
+        var found = entries.findByTransactionId(transactionId);
+        return found.isEmpty() ? null : found.getFirst().getAccountId();
+    }
+
+    private void reopen(Account account) {
+        if (accounts.openNameTaken(account.getUserId(), account.getName(), account.getId())) {
+            var name = account.getName();
+            var room = 40 - RESTORED.length();
+            account.restoreAs((name.length() > room ? name.substring(0, room).trim() : name) + RESTORED, clock.instant());
+        } else {
+            account.restore(clock.instant());
+        }
     }
 
     /** Opening balance plus entries from the opening date onwards. Never stored (money rule 3). */

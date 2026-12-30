@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.lang.Nullable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
@@ -40,6 +41,23 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .map(error -> Map.of("field", error.getField(), "message", String.valueOf(error.getDefaultMessage())))
                 .toList();
         return respond(Problems.validation(errors, servlet(request)));
+    }
+
+    /** An amount sent as a JSON number, or as text that isn't a number, is a field error; other bad JSON isn't. */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof tools.jackson.databind.exc.MismatchedInputException mismatch
+                    && mismatch.getTargetType() == java.math.BigDecimal.class && !mismatch.getPath().isEmpty()) {
+                var field = mismatch.getPath().getLast().getPropertyName();
+                if (field != null) {
+                    return respond(Problems.validation(
+                            List.of(Map.of("field", field, "message", JsonConfig.AMOUNT_AS_TEXT)), servlet(request)));
+                }
+            }
+        }
+        return super.handleHttpMessageNotReadable(ex, headers, status, request);
     }
 
     /** Every other standard web error passes through here. */

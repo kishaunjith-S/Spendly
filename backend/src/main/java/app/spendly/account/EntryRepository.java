@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 interface EntryRepository extends JpaRepository<AccountEntry, UUID> {
@@ -20,4 +21,10 @@ interface EntryRepository extends JpaRepository<AccountEntry, UUID> {
             where a.id = e.accountId and a.userId = :userId and e.localDate >= a.openingDate
             group by e.accountId""")
     List<Object[]> sumsFor(UUID userId);
+
+    List<AccountEntry> findByTransactionId(UUID transactionId);
+
+    @Modifying
+    @Query("delete from AccountEntry e where e.transactionId = :transactionId")
+    void deleteByTransaction(UUID transactionId);
 }

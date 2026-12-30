@@ -51,7 +51,7 @@ class ErrorFormatTest extends ApiTestBase {
 
     @Test
     void invalidFieldsAreListed() throws Exception {
-        var body = problem(send(post("/test/validate", "application/json", "{\"amount\":-5,\"name\":\"\"}")),
+        var body = problem(send(post("/test/validate", "application/json", "{\"amount\":\"-5\",\"name\":\"\"}")),
                 400, "validation", "Some fields need attention");
         assertThat(body.path("errors").findValuesAsString("field")).containsExactlyInAnyOrder("amount", "name");
         assertThat(body.path("errors").get(0).path("message").asString()).isNotBlank();

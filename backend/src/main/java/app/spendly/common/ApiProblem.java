@@ -36,6 +36,8 @@ public enum ApiProblem {
             "Quick add always needs somewhere to record cash. You can rename it."),
     NAME_TAKEN(HttpStatus.CONFLICT, "name_taken", "You already have an account with this name",
             "Rename the other account first, then try again."),
+    TRANSACTION_DELETED(HttpStatus.GONE, "transaction_deleted", "This was deleted",
+            "It was deleted on another device or earlier. Nothing more to do."),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "too_many_requests", "Too many tries",
             "Please wait a little, then try again."),
     INTERNAL(HttpStatus.INTERNAL_SERVER_ERROR, "internal", "Something went wrong on our side",
