@@ -1,6 +1,6 @@
 # Spendly: Phase 6 design, transactions
 
-Status: draft for the owner's approval
+Status: approved by the owner on 30 December 2026
 Date: 30 December 2026
 Builds on: [Phase 1 design](2026-12-26-spendly-phase-1-design.md) (sections 4, 6, 7, 8 and 9), [Phase 2 screens](../../../design/screens/) (`manage.html`, `states.html`, `parts.js`), [Phase 5 design](2026-12-26-phase-5-sign-in-and-accounts-design.md)
 
