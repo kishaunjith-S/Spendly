@@ -5,7 +5,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { api } from '../src/api/client';
 import { loggedIn } from './helpers';
 
-const tabButton = (name) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
+const tabButton = (name) => screen.getByRole('button', { name: new RegExp(`^${name}($|,)`) }); // "Add", not "Add expense"
 
 it('opens on Home, visits every tab, and opens Settings from Home', async () => {
   await loggedIn();
@@ -13,11 +13,11 @@ it('opens on Home, visits every tab, and opens Settings from Home', async () => 
   expect(screen).toHavePathname('/');
 
   for (const [tab, path, heading] of [
-    ['History', '/history', 'Your history'],
-    ['Budgets', '/budgets', 'Your budgets'],
-    ['Insights', '/insights', 'Your insights'],
+    ['History', '/history', 'Nothing here yet'],
+    ['Budgets', '/budgets', 'Decide what’s enough'],
+    ['Insights', '/insights', 'Insights need a little history'],
     ['Add', '/add', 'Add an expense'],
-    ['Home', '/', 'Spendly'],
+    ['Home', '/', 'Home'],
   ]) {
     await fireEvent.press(tabButton(tab));
     await waitFor(() => expect(screen).toHavePathname(path));

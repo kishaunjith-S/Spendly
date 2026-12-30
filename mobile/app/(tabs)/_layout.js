@@ -30,7 +30,9 @@ export default function TabsLayout() {
         options={{
           title: 'Add',
           tabBarAccessibilityLabel: 'Add',
-          tabBarShowLabel: false,
+          // No label under the round button. Not tabBarShowLabel: false, which the bar applies to
+          // every tab while Add is open.
+          tabBarLabel: () => null,
           tabBarIcon: () => (
             <View style={{ width: 52, height: 52, borderRadius: theme.radius.pill, backgroundColor: theme.colors.action, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="plus" color={theme.colors.onAction} size={28} />

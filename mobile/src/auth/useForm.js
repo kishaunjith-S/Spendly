@@ -5,8 +5,9 @@ import { checkFields } from './checks';
 /**
  * Form state for the sign-in screens: values, field errors, a general problem, and submit.
  * Server field errors appear beside their fields; anything else appears as a notice.
+ * check(values) returns the errors found before sending; the default suits the sign-in forms.
  */
-export function useForm(initial, { fieldFor = {} } = {}) {
+export function useForm(initial, { fieldFor = {}, check = checkFields } = {}) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState({});
   const [problem, setProblem] = useState(null);
@@ -15,7 +16,7 @@ export function useForm(initial, { fieldFor = {} } = {}) {
   const set = (key) => (text) => setValues((v) => ({ ...v, [key]: text }));
 
   async function submit(action) {
-    const found = checkFields(values);
+    const found = check(values);
     setErrors(found);
     setProblem(null);
     if (Object.keys(found).length) return;

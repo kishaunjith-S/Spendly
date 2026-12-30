@@ -1,29 +1,44 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 
-import { AppText, Heading } from '../../src/components/AppText';
+import { AppText } from '../../src/components/AppText';
+import { Bottom } from '../../src/components/Bottom';
 import { Button } from '../../src/components/Button';
-import { Card } from '../../src/components/Card';
+import { CategoryTile } from '../../src/components/CategoryTile';
+import { Logo } from '../../src/components/Logo';
 import { Screen } from '../../src/components/Screen';
-import { TextButton } from '../../src/components/TextButton';
 import { useTheme } from '../../src/theme/useTheme';
 
+// The first screen, all navy, as in the Phase 2 mockup: the promise, a peek at quick add, two buttons.
 export default function Welcome() {
   const theme = useTheme();
   return (
-    <Screen>
-      <Card tone="hero" style={{ paddingVertical: theme.space.xxxl, gap: theme.space.md }}>
-        <AppText variant="label" color="onHeroMuted">SPENDLY</AppText>
-        <AppText variant="title" color="onHero" accessibilityRole="header">Know your money. Own your spending.</AppText>
-        <AppText color="onHeroMuted">Record an expense in a few taps, see what's left this month, and keep every account in one place.</AppText>
-      </Card>
-      <View style={{ gap: theme.space.sm }}>
-        <Button label="Create account" onPress={() => router.push('/register')} />
-        <TextButton label="Log in" onPress={() => router.push('/login')} />
+    <Screen background="hero">
+      <StatusBar style="light" />
+      <View style={{ gap: theme.space.md }}>
+        <Logo />
+        <AppText variant="figure" color="onHero" accessibilityRole="header"
+          style={{ fontSize: 36, lineHeight: 40, letterSpacing: -1.2 }}>
+          Know your money. Own your spending.
+        </AppText>
+        <AppText color="onHeroMuted">Record an expense in seconds, even offline.</AppText>
       </View>
-      <AppText variant="small" color="textMuted" style={{ textAlign: 'center' }}>
-        Spendly never asks for bank passwords, UPI PINs or card numbers.
-      </AppText>
+      {/* A picture of quick add, not buttons: screen readers skip it. */}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        style={{ backgroundColor: theme.colors.bg, borderRadius: theme.radius.sheet, padding: theme.space.lg, gap: theme.space.md }}>
+        <AppText variant="figure" style={{ textAlign: 'center', letterSpacing: -0.9 }}>₹250</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
+          <CategoryTile decorative chosen name="Food" icon="food" />
+          <CategoryTile decorative name="Transport" icon="transport" />
+          <CategoryTile decorative name="Groceries" icon="groceries" />
+          <CategoryTile decorative name="Shopping" icon="shopping" />
+        </View>
+      </View>
+      <Bottom>
+        <Button label="Create account" onPress={() => router.push('/register')} />
+        <Button tone="heroQuiet" label="Log in" onPress={() => router.push('/login')} />
+      </Bottom>
     </Screen>
   );
 }

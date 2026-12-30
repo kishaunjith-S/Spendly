@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-class PasswordResetTest extends UserTestBase {
+class PasswordResetTest extends UserTestSupport {
 
     static final String NEW_PASSWORD = "harbour-maple-77";
 

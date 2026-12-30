@@ -15,7 +15,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const theme = useTheme();
-  const { status } = useSession();
+  const { status, needsSetup } = useSession();
   const [queryClient] = useState(() => new QueryClient());
   const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold });
   const ready = (fontsLoaded || fontError) && status !== 'loading'; // if fonts fail, carry on with the system font
@@ -35,33 +35,36 @@ export default function RootLayout() {
 
   if (!ready) return null;
   const signedIn = status === 'signedIn';
+  const settingUp = signedIn && needsSetup;
+  const home = settingUp ? 'starting-balances' : signedIn ? '(tabs)' : '(auth)/welcome';
 
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style={theme.name === 'dark' ? 'light' : 'dark'} />
       <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: theme.colors.bg },
-          headerTintColor: theme.colors.text,
-          headerTitleStyle: { fontFamily: theme.text.strong.fontFamily },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: theme.colors.bg },
-        }}
+        // No bar across the top: as in the mockups, each screen draws its own back chevron and title.
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.bg } }}
       >
-        <Stack.Protected guard={signedIn} redirectTo="(auth)/welcome">
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-          <Stack.Screen name="confirm-email" options={{ title: '' }} />
-          <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
-          <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
-          <Stack.Screen name="delete-account" options={{ title: '' }} />
+        <Stack.Protected guard={signedIn && !needsSetup} redirectTo={home}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="confirm-email" />
+          <Stack.Screen name="edit-profile" />
+          <Stack.Screen name="change-password" />
+          <Stack.Screen name="delete-account" />
+          <Stack.Screen name="accounts" />
+          <Stack.Screen name="account-new" />
+          <Stack.Screen name="account/[id]" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
-          <Stack.Screen name="(auth)/welcome" options={{ headerShown: false }} />
-          <Stack.Screen name="(auth)/register" options={{ title: '' }} />
-          <Stack.Screen name="(auth)/login" options={{ title: '' }} />
-          <Stack.Screen name="(auth)/forgot-password" options={{ title: '' }} />
-          <Stack.Screen name="(auth)/reset-password" options={{ title: '' }} />
+        <Stack.Protected guard={settingUp} redirectTo={home}>
+          <Stack.Screen name="starting-balances" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn} redirectTo={home}>
+          <Stack.Screen name="(auth)/welcome" />
+          <Stack.Screen name="(auth)/register" />
+          <Stack.Screen name="(auth)/login" />
+          <Stack.Screen name="(auth)/forgot-password" />
+          <Stack.Screen name="(auth)/reset-password" />
         </Stack.Protected>
       </Stack>
     </QueryClientProvider>

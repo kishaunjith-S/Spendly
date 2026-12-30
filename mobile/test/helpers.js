@@ -13,7 +13,7 @@ export async function loggedIn(profile = PROFILE) {
     if (url === '/api/v1/auth/refresh') return { data: { accessToken: 'access-1', refreshToken: 'refresh-2', expiresIn: 900 } };
     throw new Error(`Unexpected POST ${url}`);
   });
-  for (const method of ['patch', 'delete']) {
+  for (const method of ['patch', 'put', 'delete']) {
     http[method].mockImplementation(async (url) => {
       throw new Error(`Unexpected ${method.toUpperCase()} ${url}`);
     });
@@ -21,6 +21,7 @@ export async function loggedIn(profile = PROFILE) {
   http.get.mockImplementation(async (url) => {
     if (url === '/api/v1/me') return { data: profile };
     if (url === '/api/v1/health') return { data: { status: 'UP' } };
+    if (url === '/api/v1/accounts') return { data: { accounts: [], total: '0.00', cardDues: '0.00' } };
     throw new Error(`Unexpected GET ${url}`);
   });
 }

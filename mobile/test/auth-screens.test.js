@@ -94,10 +94,32 @@ it('a forgotten password is reset with the emailed code', async () => {
 
   await type('Code', '123456');
   await type('New password', 'harbour-maple-77');
-  await fireEvent.press(screen.getByRole('button', { name: 'Set new password' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Save and log in' }));
 
   await waitFor(() => expect(screen).toHavePathname('/login'));
   expect(http.post).toHaveBeenLastCalledWith('/api/v1/auth/password-reset/confirm',
     { email: 'meera@example.test', code: '123456', newPassword: 'harbour-maple-77' });
   expect(screen.getByText('Password changed. Log in with your new password.')).toBeTruthy();
+});
+
+it('the keyboard key on the last box creates the account, and taps work with the keyboard open', async () => {
+  http.post.mockResolvedValue({ data: LOGIN });
+  http.get.mockResolvedValue({ data: PROFILE });
+  await renderRouter('./app', { initialUrl: '/register' });
+
+  expect(screen.getByLabelText('Name').props.returnKeyType).toBe('next');
+  await type('Name', 'Meera');
+  await type('Email', 'meera@example.test');
+  await type('Password', 'lighthouse-fern-42');
+  expect(screen.getByLabelText('Password').props.returnKeyType).toBe('done');
+  await fireEvent(screen.getByLabelText('Password'), 'submitEditing');
+
+  await waitFor(() => expect(http.post).toHaveBeenCalledWith('/api/v1/auth/register',
+    { name: 'Meera', email: 'meera@example.test', password: 'lighthouse-fern-42' }));
+});
+
+it('pages let taps through while the keyboard is open', async () => {
+  await renderRouter('./app', { initialUrl: '/login' });
+  const page = screen.getByTestId('page');
+  expect(page.props.keyboardShouldPersistTaps).toBe('handled');
 });

@@ -7,7 +7,7 @@ import org.springframework.test.context.TestPropertySource;
 
 /** Uses the real limits; other tests raise them, since they all share one address. */
 @TestPropertySource(properties = {"spendly.limits.login-per-minute=10", "spendly.limits.codes-per-15-minutes=3"})
-class RateLimitTest extends UserTestBase {
+class RateLimitTest extends UserTestSupport {
 
     @Test
     void theEleventhLoginInAMinuteWaits() throws Exception {
