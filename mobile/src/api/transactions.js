@@ -41,5 +41,5 @@ export function afterMoneyChange(queryClient) {
 
 /** The toast wording for accounts a change brought back from the archive. */
 export function reopenedNote(reopened) {
-  return (reopened ?? []).map((a) => ` ${a.name} was reopened because its balance isn't zero any more.`).join('');
+  return (reopened ?? []).map((a) => ` ${a.name} was reopened because its balance isn’t zero any more.`).join('');
 }
