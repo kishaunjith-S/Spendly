@@ -106,6 +106,8 @@ From the approved [design](superpowers/specs/2026-12-26-phase-5-sign-in-and-acco
 - The design named V3 for accounts, but 5a used V3 for codes, so accounts are V4 (26 December 2026).
 - Archiving the Cash account answers `cannot_archive`, and restoring over a name in use answers `name_taken`: two error codes the design didn't list (26 December 2026).
 - Quick add uses the phone's own number keyboard, not a keypad drawn by Spendly (owner, 26 December 2026). Phase 6 must keep the categories and Save visible above the keyboard.
+- The app's screens follow the Phase 2 mockups (owner: "Doesn't match mockups", 30 December 2026). Screens draw their own back chevron and title instead of a top bar, main actions sit at the foot of the screen, and the shared pieces (buttons, list rows, banners, chips, empty states, category tiles) copy design/kit/kit.css. Where the app differs from a mockup, it's because of a later decision: password reset uses a 6-digit code (Phase 5), Add an account keeps the Starting from date, Edit account keeps the Type choices, and rows for unbuilt features (categories, export, privacy policy, help) wait for their phases. The Accounts list has no phone mockup, so it's built from the kit's parts.
+- A web preview (`npm run web -w mobile`, or press w in Expo) is for checking screens against the mockups during development only. On web the login is kept in memory, so a reload logs out.
 - Password reset and email confirmation use a 6-digit code typed into the app, not a link (owner, 26 December 2026).
 - The phone reaches the local backend over Wi-Fi, opened only by `BACKEND_BIND=0.0.0.0` (26 December 2026).
 - From 26 December 2026, the mentor writes all the code and explains it. The owner reviews and approves designs.

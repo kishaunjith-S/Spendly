@@ -28,7 +28,8 @@
   "scripts": {
     "start": "expo start",
     "test": "jest",
-    "doctor": "npx --yes expo-doctor@1"
+    "doctor": "npx --yes expo-doctor@1",
+    "web": "expo start --web"
   },
   "private": true,
   "devDependencies": {

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
-import { AppText } from '../src/components/AppText';
+import { AppText, Heading } from '../src/components/AppText';
+import { Bottom } from '../src/components/Bottom';
 import { Button } from '../src/components/Button';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
@@ -21,15 +22,18 @@ export default function ChangePassword() {
 
   const chain = useFieldChain(2, change);
   return (
-    <Screen edges={[]}>
+    <Screen back backTo="/settings">
+      <Heading>Change password</Heading>
       <AppText color="textMuted">Other phones and browsers will be logged out. This phone stays logged in.</AppText>
       {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
       <TextField {...chain(0)} label="Current password" value={form.values.currentPassword} onChangeText={form.set('currentPassword')}
         error={form.errors.currentPassword} secure autoComplete="current-password" textContentType="password" />
       <TextField {...chain(1)} label="New password" value={form.values.newPassword} onChangeText={form.set('newPassword')}
-        error={form.errors.newPassword} secure hint="At least 8 characters. A few unrelated words work well."
+        error={form.errors.newPassword} secure help="At least 8 characters. A few unrelated words work well."
         autoComplete="new-password" textContentType="newPassword" />
-      <Button label={form.busy ? 'Changing…' : 'Change password'} onPress={change} disabled={form.busy} />
+      <Bottom>
+        <Button label={form.busy ? 'Changing…' : 'Change password'} onPress={change} busy={form.busy} />
+      </Bottom>
     </Screen>
   );
 }

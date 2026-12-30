@@ -137,12 +137,14 @@ describe('Settings', () => {
     answer('delete', '/api/v1/me', { status: 204 });
     await renderRouter('./app', { initialUrl: '/settings' });
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Delete account' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete my account' }));
     await waitFor(() => expect(screen).toHavePathname('/delete-account'));
-    expect(screen.getByText(/can't be undone/)).toBeTruthy();
+    expect(screen.getByText(/can't undo this/)).toBeTruthy();
+    // Settings stays mounted underneath with its own "Delete my account" link, so press the newest one.
+    expect(screen.getAllByRole('button', { name: 'Delete my account' }).at(-1)).toBeDisabled();
 
-    await type('Password', 'lighthouse-fern-42');
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
+    await type('Enter your password to confirm', 'lighthouse-fern-42');
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete my account' }).at(-1));
 
     expect(await screen.findByRole('header', { name: 'Know your money. Own your spending.' })).toBeTruthy();
     expect(http.delete).toHaveBeenCalledWith('/api/v1/me', { data: { password: 'lighthouse-fern-42' } });

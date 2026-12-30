@@ -34,7 +34,7 @@ export default function Add() {
         placeholder="₹0"
         placeholderTextColor={theme.colors.textMuted}
         selectionColor={theme.colors.text}
-        style={[theme.text.entry, { color: theme.colors.text, textAlign: 'center', paddingVertical: theme.space.lg }]}
+        style={[theme.text.entry, { color: theme.colors.text, textAlign: 'center', paddingVertical: theme.space.lg, outlineWidth: 0 }]}
       />
     </Screen>
   );
