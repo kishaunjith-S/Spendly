@@ -1,6 +1,6 @@
 // Who is logged in. The refresh token lives only in SecureStore (the Android Keystore); the
 // access token only in memory. Screens read the state through useSession().
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from './tokenStore';
 
 import { publicApi } from '../api/client';
 
