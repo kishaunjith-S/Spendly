@@ -1,11 +1,168 @@
-// One transaction. Task 8 of Phase 6a turns this into the full Edit screen.
-import { Heading } from '../../src/components/AppText';
-import { Screen } from '../../src/components/Screen';
+// One income or expense: change any of it, or delete it (the "Edit expense" mockup).
+import { useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 
-export default function TransactionScreen() {
+import { useAccounts } from '../../src/api/accounts';
+import { openOfKind, useCategories } from '../../src/api/categories';
+import { isOffline, toApiError } from '../../src/api/errors';
+import { afterMoneyChange, reopenedNote, transactionsApi, useTransaction } from '../../src/api/transactions';
+import { AppText, Heading } from '../../src/components/AppText';
+import { Bottom } from '../../src/components/Bottom';
+import { Button } from '../../src/components/Button';
+import { Choices } from '../../src/components/Choices';
+import { Notice } from '../../src/components/Notice';
+import { Screen } from '../../src/components/Screen';
+import { ConfirmSheet } from '../../src/components/Sheet';
+import { TextField } from '../../src/components/TextField';
+import { useToast } from '../../src/components/Toast';
+import { amountForField, readAmount } from '../../src/money/amountInput';
+import { deviceTimeZone, todayIn } from '../../src/money/dates';
+import { QuickDetails } from '../../src/transactions/QuickDetails';
+
+const KINDS = [{ id: 'expense', label: 'Expense' }, { id: 'income', label: 'Income' }];
+const OFFLINE = 'You’re offline. Changes to saved entries need a connection.';
+const CHANGED = 'This changed somewhere else. We’ve loaded the latest version.';
+const BEFORE_START = 'This is from before your starting balance, so today’s balance won’t change.';
+const NEED_AMOUNT = 'Enter an amount above zero.';
+
+/** The form's values from a saved transaction. */
+function formOf(t) {
+  return {
+    kind: t.type, amount: amountForField(t.amount), categoryId: t.categoryId, accountId: t.accountId,
+    merchant: t.merchant ?? '', description: t.description ?? '', paymentMethod: t.paymentMethod, notes: t.notes ?? '',
+    when: new Date(t.occurredAt), localDate: t.localDate, timeZone: t.timeZone, version: t.version,
+  };
+}
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/history');
+}
+
+export default function EditTransaction() {
+  const { id } = useLocalSearchParams();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const transaction = useTransaction(id);
+  const categories = useCategories();
+  const accounts = useAccounts({ includeArchived: true });
+  const [form, setForm] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [notice, setNotice] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  // Fill the form when the transaction arrives, and again after reloading a newer version.
+  const loaded = transaction.data;
+  useEffect(() => {
+    if (loaded) setForm(formOf(loaded));
+  }, [loaded?.id, loaded?.version]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A transaction deleted elsewhere: nothing to edit.
+  useEffect(() => {
+    if (transaction.error && toApiError(transaction.error).code === 'transaction_deleted') {
+      toast.show({ message: 'This was already deleted.' });
+      goBack();
+    }
+  }, [transaction.error]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!form) {
+    return (
+      <Screen back backTo="/history">
+        {transaction.error ? (
+          <Notice tone="alert" title={toApiError(transaction.error).title} />
+        ) : <AppText color="textMuted">Loading…</AppText>}
+      </Screen>
+    );
+  }
+
+  const noun = form.kind === 'income' ? 'income' : 'expense';
+  const account = accounts.data?.accounts.find((a) => a.id === form.accountId);
+  const beforeStart = account && form.localDate < account.openingDate;
+
+  const change = (next) => setForm((f) => {
+    const { when, ...rest } = next;
+    // A new time means the phone's own date and time zone now describe it.
+    if (when.getTime() !== f.when.getTime()) {
+      const zone = deviceTimeZone();
+      return { ...f, ...rest, when, localDate: todayIn(zone, when), timeZone: zone };
+    }
+    return { ...f, ...rest };
+  });
+
+  const switchKind = (kind) => {
+    if (kind === form.kind) return;
+    setForm((f) => ({ ...f, kind, categoryId: openOfKind(categories.data, kind)[0]?.id ?? null }));
+  };
+
+  async function save() {
+    const { amount } = readAmount(form.amount);
+    if (!amount || amount === '0.00') return setErrors({ amount: NEED_AMOUNT });
+    setErrors({});
+    setNotice(null);
+    setBusy(true);
+    try {
+      const saved = await transactionsApi.update(id, {
+        type: form.kind, amount, categoryId: form.categoryId, accountId: form.accountId,
+        occurredAt: form.when.toISOString(), localDate: form.localDate, timeZone: form.timeZone,
+        merchant: form.merchant.trim() || null, description: form.description.trim() || null,
+        paymentMethod: form.paymentMethod, notes: form.notes.trim() || null, version: form.version,
+      });
+      await afterMoneyChange(queryClient);
+      toast.show({ message: `Saved${reopenedNote(saved.reopenedAccounts) ? `.${reopenedNote(saved.reopenedAccounts)}` : ''}` });
+      goBack();
+    } catch (error) {
+      const apiError = toApiError(error);
+      if (apiError.code === 'conflict') {
+        setNotice(CHANGED);
+        await transaction.refetch();
+      } else if (apiError.code === 'transaction_deleted') {
+        toast.show({ message: 'This was already deleted.' });
+        await afterMoneyChange(queryClient);
+        goBack();
+      } else {
+        setNotice(isOffline(error) ? OFFLINE : apiError.title);
+        setErrors(apiError.fieldErrors ?? {});
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    setBusy(true);
+    try {
+      const result = await transactionsApi.remove(id);
+      setConfirming(false);
+      await afterMoneyChange(queryClient);
+      const note = reopenedNote(result.reopenedAccounts);
+      toast.show({ message: note ? `Deleted.${note}` : 'Deleted' });
+      goBack();
+    } catch (error) {
+      setConfirming(false);
+      setNotice(isOffline(error) ? OFFLINE : toApiError(error).title);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Screen back backTo="/history">
-      <Heading>Transaction</Heading>
+      <Heading>{`Edit ${noun}`}</Heading>
+      {notice ? <Notice tone="alert" title={notice} /> : null}
+      <Choices label="Type" options={KINDS} value={form.kind} onChange={switchKind} />
+      <TextField label="Amount" value={form.amount} keyboardType="decimal-pad" error={errors.amount}
+        onChangeText={(amount) => setForm((f) => ({ ...f, amount }))} />
+      <QuickDetails kind={form.kind} values={form} onChange={change} categories={categories.data}
+        accounts={accounts.data?.accounts} errors={errors} />
+      {beforeStart ? <Notice title={BEFORE_START} /> : null}
+      <Bottom>
+        <Button label="Save changes" onPress={() => { save(); }} busy={busy} />
+        <Button tone="danger" label={`Delete ${noun}`} onPress={() => setConfirming(true)} disabled={busy} />
+      </Bottom>
+      <ConfirmSheet visible={confirming} title={`Delete this ${noun}?`} body="It comes off your balance and History."
+        confirmLabel="Delete" busy={busy} onCancel={() => setConfirming(false)} onConfirm={() => { remove(); }} />
     </Screen>
   );
 }

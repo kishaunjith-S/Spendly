@@ -1,12 +1,12 @@
 # Spendly progress
 
-Last updated: 26 December 2026
+Last updated: 30 December 2026
 
 | | |
 |---|---|
-| Current phase | 5. Sign-in and accounts |
-| Status | Part 5a merged ([pull request 4](https://github.com/kishaunjith-S/Spendly/pull/4)). Part 5b (accounts and starting balances) built on branch `phase-5b-accounts`, with the screens rebuilt to match the mockups. Phone check passed (owner, 30 December 2026); waiting for the pull request |
-| Next task | Owner checks 5b on the phone, then the 5b pull request. Phase 6 only after the owner approves |
+| Current phase | 6. Recording money |
+| Status | Phase 5 merged ([pull request 5](https://github.com/kishaunjith-S/Spendly/pull/5)). Phase 6 [design](superpowers/specs/2026-12-30-phase-6-transactions-design.md) approved on 30 December 2026. Part 6a (categories, quick add, History, edit and delete) built on branch `phase-6a-transactions`; whole-branch review next |
+| Next task | Review 6a, then the owner checks it on the phone, then the 6a pull request. 6b (transfers, search, filters, category management) only after the owner approves |
 
 ## Completed
 
@@ -154,9 +154,23 @@ Errors are `application/problem+json` with `code`, `title`, `status`, `detail`, 
   - Ruled out as not free: Fly.io, Railway (after its trial), DigitalOcean, and Koyeb (reports say its free plan closed to new users).
   - The front-runners are Cloud Run or Render with Neon. Free plans usually lack the daily backups Phase 8 needs, so that phase must check this again.
 
+## Phase 6a so far (categories, quick add, History, edit and delete)
+
+From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-design.md) and [plan](superpowers/plans/2026-12-30-phase-6a-transactions.md):
+
+- 22 starting categories (15 for spending, 7 for income), copied for every person, including people who signed up before Phase 6.
+- Expenses and income are saved with signed entries on their account, so balances now move. Each balance is still worked out from the starting balance and its entries, never stored.
+- The phone makes each transaction's ID, so sending the same one twice saves it once. A repeat of a deleted one gets 410, and someone else's ID gets 409.
+- Amounts must be sent as text, such as `"250.00"`. A JSON number is refused.
+- Quick add: type an amount, tap a category, and it's saved, with Undo. The first 7 tiles are the categories used most in the last 90 days. More adds merchant, description, how it was paid, date and time, and notes. It remembers the last account used on that phone.
+- History groups entries by day, with each day's spending, and loads 50 at a time.
+- Tapping an entry opens Edit, where anything can be changed or the entry deleted (after a confirm). If it changed on another device first, the newest version is loaded instead of being overwritten.
+- If an edit or delete makes an archived account's balance non-zero, that account reopens and the app says so. An entry dated before an account's starting balance doesn't change today's balance, and Edit explains this.
+- 119 backend tests, 135 app tests and 42 design tests; Expo's 20 checks pass.
+
 ## Technical debt and bugs
 
-- Expenses and budgets don't exist yet, so every balance equals its starting balance until Phase 6.
+- Transfers, search, filters and managing categories come in 6b, and saving while offline comes in 6c. Until 6c, quick add needs a connection.
 - Rate limits are counted in memory, so they reset when the backend restarts and won't be shared if a second server is ever added.
 - Local email goes to Mailpit only. A real email service has to be chosen with hosting, by Phase 8.
 - The app still uses Expo's template icon and splash images. A Spendly icon comes with the development build.
