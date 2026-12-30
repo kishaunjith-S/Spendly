@@ -5,7 +5,7 @@ Last updated: 26 December 2026
 | | |
 |---|---|
 | Current phase | 5. Sign-in and accounts |
-| Status | Part 5a merged ([pull request 4](https://github.com/kishaunjith-S/Spendly/pull/4)). Part 5b (accounts and starting balances) built on branch `phase-5b-accounts`, waiting for the owner's phone check |
+| Status | Part 5a merged ([pull request 4](https://github.com/kishaunjith-S/Spendly/pull/4)). Part 5b (accounts and starting balances) built on branch `phase-5b-accounts`, with the screens rebuilt to match the mockups. Phone check passed (owner, 30 December 2026); waiting for the pull request |
 | Next task | Owner checks 5b on the phone, then the 5b pull request. Phase 6 only after the owner approves |
 
 ## Completed
