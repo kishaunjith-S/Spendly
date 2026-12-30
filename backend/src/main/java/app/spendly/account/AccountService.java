@@ -5,7 +5,9 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -24,16 +26,23 @@ public class AccountService {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
     private final AccountRepository accounts;
+    private final EntryRepository entries;
     private final Clock clock;
 
-    AccountService(AccountRepository accounts, Clock clock) {
+    AccountService(AccountRepository accounts, EntryRepository entries, Clock clock) {
         this.accounts = accounts;
+        this.entries = entries;
         this.clock = clock;
     }
 
     record Details(String name, String type, BigDecimal openingBalance, LocalDate openingDate) {}
 
-    record Totals(List<Account> accounts, BigDecimal total, BigDecimal cardDues) {}
+    /** The listed accounts, with every balance worked out in one query. */
+    record Totals(List<Account> accounts, Map<UUID, BigDecimal> balances, BigDecimal total, BigDecimal cardDues) {
+        BigDecimal balanceOf(Account account) {
+            return balances.get(account.getId());
+        }
+    }
 
     /** Called once, when someone registers: Cash at ₹0 from today in their time zone. */
     @Transactional
@@ -44,11 +53,15 @@ public class AccountService {
     @Transactional(readOnly = true)
     Totals list(UUID userId, boolean includeArchived) {
         var all = accounts.findByUserIdOrderByCreatedAtAsc(userId);
+        var sums = new HashMap<UUID, BigDecimal>();
+        for (var row : entries.sumsFor(userId)) sums.put((UUID) row[0], (BigDecimal) row[1]);
+        var balances = new HashMap<UUID, BigDecimal>();
+        for (var a : all) balances.put(a.getId(), a.getOpeningBalance().add(sums.getOrDefault(a.getId(), ZERO)));
         var open = all.stream().filter(a -> !a.isArchived()).toList();
-        var total = open.stream().map(this::balanceOf).reduce(ZERO, BigDecimal::add);
-        var cardDues = open.stream().filter(a -> a.getType().equals("credit_card")).map(this::balanceOf)
+        var total = open.stream().map(a -> balances.get(a.getId())).reduce(ZERO, BigDecimal::add);
+        var cardDues = open.stream().filter(a -> a.getType().equals("credit_card")).map(a -> balances.get(a.getId()))
                 .reduce(ZERO, BigDecimal::add);
-        return new Totals(includeArchived ? all : open, total, cardDues);
+        return new Totals(includeArchived ? all : open, balances, total, cardDues);
     }
 
     @Transactional(readOnly = true)
@@ -94,13 +107,13 @@ public class AccountService {
         return account;
     }
 
-    /** Opening balance plus entries from the opening date. Phase 5 has no entries yet. */
+    /** Opening balance plus entries from the opening date onwards. Never stored (money rule 3). */
     BigDecimal balanceOf(Account account) {
-        return account.getOpeningBalance();
+        return account.getOpeningBalance().add(entries.sumFrom(account.getId(), account.getOpeningDate()));
     }
 
-    boolean canArchive(Account account) {
-        return !account.isDefaultCash() && balanceOf(account).signum() == 0;
+    static boolean canArchive(Account account, BigDecimal balance) {
+        return !account.isDefaultCash() && balance.signum() == 0;
     }
 
     private Details check(UUID userId, ZoneId zone, Details details, UUID exceptId) {

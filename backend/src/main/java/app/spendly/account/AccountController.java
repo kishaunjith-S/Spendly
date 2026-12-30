@@ -64,9 +64,13 @@ class AccountController {
     }
 
     private AccountView view(Account account) {
+        return view(account, accounts.balanceOf(account));
+    }
+
+    private static AccountView view(Account account, BigDecimal balance) {
         return new AccountView(account.getId().toString(), account.getName(), account.getType(), account.getCurrency(),
-                account.getOpeningBalance(), account.getOpeningDate(), accounts.balanceOf(account), account.isArchived(),
-                account.isDefaultCash(), accounts.canArchive(account), account.getVersion());
+                account.getOpeningBalance(), account.getOpeningDate(), balance, account.isArchived(),
+                account.isDefaultCash(), AccountService.canArchive(account, balance), account.getVersion());
     }
 
     /** A malformed ID is just another account that doesn't exist. */
@@ -81,7 +85,8 @@ class AccountController {
     @GetMapping
     AccountList list(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "false") boolean includeArchived) {
         var result = accounts.list(users.current(jwt).getId(), includeArchived);
-        return new AccountList(result.accounts().stream().map(this::view).toList(), result.total(), result.cardDues());
+        return new AccountList(result.accounts().stream().map(a -> view(a, result.balanceOf(a))).toList(), result.total(),
+                result.cardDues());
     }
 
     @GetMapping("/{id}")
