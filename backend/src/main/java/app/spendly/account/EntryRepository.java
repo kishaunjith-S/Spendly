@@ -24,6 +24,8 @@ interface EntryRepository extends JpaRepository<AccountEntry, UUID> {
 
     List<AccountEntry> findByTransactionId(UUID transactionId);
 
+    List<AccountEntry> findByTransactionIdIn(java.util.Collection<UUID> transactionIds);
+
     @Modifying
     @Query("delete from AccountEntry e where e.transactionId = :transactionId")
     void deleteByTransaction(UUID transactionId);

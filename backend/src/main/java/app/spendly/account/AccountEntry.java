@@ -33,4 +33,5 @@ class AccountEntry {
     }
 
     UUID getAccountId() { return accountId; }
+    UUID getTransactionId() { return transactionId; }
 }

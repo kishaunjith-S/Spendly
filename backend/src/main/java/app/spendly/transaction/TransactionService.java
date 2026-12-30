@@ -8,9 +8,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -81,6 +86,58 @@ public class TransactionService {
         var transaction = load(userId, id);
         return new Saved(transaction, accountOf(transaction), List.of(), false);
     }
+
+    /** Changes everything but the ID and kind of record; a stale version means someone else changed it first. */
+    @Transactional
+    Saved update(UUID userId, UUID id, long version, Details details) {
+        var transaction = load(userId, id);
+        if (transaction.getVersion() != version) throw new ApiException(ApiProblem.CONFLICT);
+        var clean = check(userId, details);
+        transaction.apply(clean, clock.instant());
+        transactions.saveAndFlush(transaction);
+        var reopened = accounts.replaceEntries(userId, id, clean.localDate(), lines(clean));
+        return new Saved(transaction, clean.accountId(), reopened, false);
+    }
+
+    record DayTotal(LocalDate date, BigDecimal spending, BigDecimal income) {}
+
+    record Page(List<Saved> items, boolean hasMore, List<DayTotal> dayTotals) {}
+
+    /**
+     * One page of History. Each date on the page gets its totals over the whole day, so a day
+     * that runs onto the next page still shows the right figure.
+     */
+    @Transactional(readOnly = true)
+    Page page(UUID userId, int page, int size) {
+        var slice = transactions.findByUserIdAndDeletedAtIsNullOrderByLocalDateDescOccurredAtDescIdDesc(userId,
+                PageRequest.of(page, size));
+        var rows = slice.getContent();
+        var accountOf = accounts.accountsOfEntries(rows.stream().map(Transaction::getId).toList());
+        var items = rows.stream().map(t -> new Saved(t, accountOf.get(t.getId()), List.of(), false)).toList();
+
+        var dates = new LinkedHashSet<LocalDate>();
+        rows.forEach(t -> dates.add(t.getLocalDate()));
+        var totals = new LinkedHashMap<LocalDate, BigDecimal[]>();
+        for (var date : dates) totals.put(date, new BigDecimal[] {ZERO, ZERO});
+        if (!dates.isEmpty()) {
+            for (var row : transactions.totalsOn(userId, dates)) {
+                totals.get((LocalDate) row[0])[row[1].equals("expense") ? 0 : 1] = (BigDecimal) row[2];
+            }
+        }
+        var dayTotals = new ArrayList<DayTotal>();
+        totals.forEach((date, sums) -> dayTotals.add(new DayTotal(date, sums[0], sums[1])));
+        return new Page(items, slice.hasNext(), dayTotals);
+    }
+
+    /** How often each category was used from this date onwards, so quick add can show the most used first. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Long> usesSince(UUID userId, LocalDate from) {
+        var uses = new java.util.HashMap<UUID, Long>();
+        for (var row : transactions.usesSince(userId, from)) uses.put((UUID) row[0], (Long) row[1]);
+        return uses;
+    }
+
+    private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
     /** Deleting twice is fine: the second time there is nothing left to change. */
     @Transactional

@@ -158,6 +158,17 @@ public class AccountService {
         return found.isEmpty() ? null : found.getFirst().getAccountId();
     }
 
+    /** The account of each transaction's first entry, in one query: for listing many at once. */
+    @Transactional(readOnly = true)
+    public Map<UUID, UUID> accountsOfEntries(java.util.Collection<UUID> transactionIds) {
+        var result = new HashMap<UUID, UUID>();
+        if (transactionIds.isEmpty()) return result;
+        for (var entry : entries.findByTransactionIdIn(transactionIds)) {
+            result.putIfAbsent(entry.getTransactionId(), entry.getAccountId());
+        }
+        return result;
+    }
+
     private void reopen(Account account) {
         if (accounts.openNameTaken(account.getUserId(), account.getName(), account.getId())) {
             var name = account.getName();

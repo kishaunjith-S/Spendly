@@ -86,4 +86,24 @@ class CategoryTest extends UserTestSupport {
             if (c.path("id").asString().equals(food)) assertThat(c.path("archived").asBoolean()).isTrue();
         }
     }
+
+    @Test
+    void recentUsesCountsTheLast90Days() throws Exception {
+        var person = register();
+        var list = categories(person, "");
+        var food = firstOf(list, "expense", "id");
+        var cash = body(get("/api/v1/accounts", person.auth())).path("accounts").get(0).path("id").asString();
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
+        for (var date : new java.time.LocalDate[] {today, today, today.minusDays(120)}) {
+            var response = post("/api/v1/transactions", """
+                    {"id":"%s","type":"expense","amount":"10","categoryId":"%s","accountId":"%s",
+                     "occurredAt":"%sT12:00:00Z","localDate":"%s","timeZone":"Asia/Kolkata"}"""
+                    .formatted(UUID.randomUUID(), food, cash, date, date), person.auth());
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        }
+
+        for (var c : categories(person, "")) {
+            assertThat(c.path("recentUses").asLong()).isEqualTo(c.path("id").asString().equals(food) ? 2 : 0);
+        }
+    }
 }
