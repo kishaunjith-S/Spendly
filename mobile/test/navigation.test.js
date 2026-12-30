@@ -21,7 +21,7 @@ it('opens on Home, visits every tab, and opens Settings from Home', async () => 
   ]) {
     await fireEvent.press(tabButton(tab));
     await waitFor(() => expect(screen).toHavePathname(path));
-    expect(screen.getByRole('header', { name: heading })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: heading })).toBeTruthy(); // some tabs load data first
   }
 
   await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
