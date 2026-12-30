@@ -25,6 +25,9 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+// The phone makes real UUIDs; Node's own generator stands in for it.
+jest.mock('expo-crypto', () => ({ randomUUID: () => require('crypto').randomUUID() }));
+
 beforeEach(() => {
   const http = require('./mockHttp');
   Object.values(http).forEach((fn) => fn.mockReset());

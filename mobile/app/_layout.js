@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { session } from '../src/auth/session';
+import { ToastProvider } from '../src/components/Toast';
 import { useSession } from '../src/auth/useSession';
 import { useTheme } from '../src/theme/useTheme';
 
@@ -40,6 +41,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <ToastProvider>
       <StatusBar style={theme.name === 'dark' ? 'light' : 'dark'} />
       <Stack
         // No bar across the top: as in the mockups, each screen draws its own back chevron and title.
@@ -55,6 +57,7 @@ export default function RootLayout() {
           <Stack.Screen name="accounts" />
           <Stack.Screen name="account-new" />
           <Stack.Screen name="account/[id]" />
+          <Stack.Screen name="transaction/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={settingUp} redirectTo={home}>
           <Stack.Screen name="starting-balances" />
@@ -67,6 +70,7 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)/reset-password" />
         </Stack.Protected>
       </Stack>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

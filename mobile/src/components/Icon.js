@@ -26,6 +26,23 @@ const SHAPES = {
   groceries: [['path', 'M3 5h3l2 10h10l2-7H7'], ['circle', 9, 19, 1], ['circle', 17, 19, 1]],
   shopping: [['path', 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0']],
   clock: [['circle', 12, 12, 8], ['path', 'M12 8v4l3 2']],
+  check: [['path', 'M5 12l5 5 9-10']],
+  search: [['circle', 11, 11, 6], ['path', 'M16 16l4 4']],
+  // Category icons. fuel and bills come from the mockups; the rest are drawn in the same style.
+  fuel: [['path', 'M5 20V5h9v15M4 20h11M5 11h9M14 9l4 3v5a1.5 1.5 0 0 0 3 0v-7']],
+  bills: [['path', 'M13 3L6 13h5l-1 8 8-11h-6z']],
+  entertainment: [['rect', 3, 6, 18, 12, 2], ['path', 'M8 6v12M16 6v12M3 12h5M16 12h5']],
+  health: [['path', 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z']],
+  education: [['path', 'M3 9l9-4 9 4-9 4zM7 11v4c0 1.5 2.5 3 5 3s5-1.5 5-3v-4']],
+  travel: [['path', 'M3 13l18-8-6 16-3-6z']],
+  subscriptions: [['path', 'M5 12a7 7 0 0 1 12-4.9L19 9M19 12a7 7 0 0 1-12 4.9L5 15M19 4v5h-5M5 20v-5h5']],
+  'personal-care': [['path', 'M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z']],
+  investments: [['path', 'M4 17l6-6 4 4 6-7M15 8h5v5']],
+  salary: [['rect', 3, 6, 18, 12, 2], ['circle', 12, 12, 2.5], ['path', 'M7 12h.01M17 12h.01']],
+  freelancing: [['rect', 5, 5, 14, 10, 2], ['path', 'M3 19h18']],
+  business: [['rect', 3, 7, 18, 13, 2], ['path', 'M9 7V5h6v2M3 13h18']],
+  interest: [['path', 'M6 18L18 6'], ['circle', 7, 7, 2], ['circle', 17, 17, 2]],
+  gifts: [['rect', 4, 11, 16, 9, 1], ['path', 'M3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0']],
 };
 
 /** A decorative icon: the button or label beside it carries the meaning for screen readers. */
@@ -35,7 +52,7 @@ export function Icon({ name, color, size = 24 }) {
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8}
         strokeLinecap="round" strokeLinejoin="round">
-        {SHAPES[name].map(([kind, ...args], i) => {
+        {(SHAPES[name] ?? SHAPES.more).map(([kind, ...args], i) => {
           if (kind === 'path') return <Path key={i} d={args[0]} />;
           if (kind === 'rect') return <Rect key={i} x={args[0]} y={args[1]} width={args[2]} height={args[3]} rx={args[4]} />;
           return <Circle key={i} cx={args[0]} cy={args[1]} r={args[2]} />;
