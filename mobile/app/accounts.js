@@ -1,29 +1,25 @@
 import { formatRupees } from '@spendly/design';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAccounts } from '../src/api/accounts';
-import { typeLabel } from '../src/accounts/types';
-import { AppText } from '../src/components/AppText';
-import { Button } from '../src/components/Button';
-import { Card } from '../src/components/Card';
+import { typeIcon, typeLabel } from '../src/accounts/types';
+import { AppText, Heading } from '../src/components/AppText';
+import { List, ListRow } from '../src/components/ListRow';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
-import { useTheme } from '../src/theme/useTheme';
+import { TextButton } from '../src/components/TextButton';
 
-function AccountRow({ account }) {
-  const theme = useTheme();
-  const balance = formatRupees(account.balance);
+// No phone mockup draws this list, so it is built from the kit: the Categories screen's
+// title bar with Add, the total in large figures, and list rows with an icon for each type.
+function AccountRows({ accounts }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${account.name}, ${typeLabel(account.type)}, ${balance}`}
-      onPress={() => router.push(`/account/${account.id}`)}
-      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md }}>
-      <View style={{ flex: 1 }}>
-        <AppText variant="strong">{account.name}</AppText>
-        <AppText variant="small" color="textMuted">{typeLabel(account.type)}</AppText>
-      </View>
-      <AppText variant="strong" style={{ fontVariant: ['tabular-nums'] }}>{balance}</AppText>
-    </Pressable>
+    <List>
+      {accounts.map((account) => (
+        <ListRow key={account.id} icon={typeIcon(account.type)} title={account.name} note={typeLabel(account.type)}
+          value={formatRupees(account.balance)} strongValue onPress={() => router.push(`/account/${account.id}`)} />
+      ))}
+    </List>
   );
 }
 
@@ -33,27 +29,32 @@ export default function Accounts() {
   const archived = data?.accounts.filter((a) => a.archived) ?? [];
 
   return (
-    <Screen edges={[]}>
+    <Screen back>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Heading>Accounts</Heading>
+        <TextButton label="Add account" onPress={() => router.push('/account-new')} />
+      </View>
       {error ? <Notice tone="alert" title={error.title ?? 'Something went wrong'} detail={error.detail} /> : null}
       {data ? (
-        <Card tone="hero">
-          <AppText variant="label" color="onHeroMuted">Total after card dues</AppText>
-          <AppText variant="figure" color="onHero">{formatRupees(data.total)}</AppText>
+        <View>
+          <AppText color="textMuted">Total balance</AppText>
+          <AppText variant="figure" style={{ fontSize: 40, lineHeight: 48, letterSpacing: -1.2 }}>{formatRupees(data.total)}</AppText>
           {data.cardDues !== '0.00' ? (
-            <AppText variant="small" color="onHeroMuted">{`Card dues ${formatRupees(data.cardDues)}`}</AppText>
+            <AppText color="textMuted">{`after ${formatRupees(data.cardDues.replace(/^-/, ''))} in card dues`}</AppText>
           ) : null}
-        </Card>
+        </View>
       ) : null}
       {isPending ? <AppText color="textMuted">Loading your accounts…</AppText> : null}
-      {open.length ? <Card>{open.map((a) => <AccountRow key={a.id} account={a} />)}</Card> : null}
-      <Button label="Add account" onPress={() => router.push('/account-new')} />
+      {open.length ? <AccountRows accounts={open} /> : null}
       {archived.length ? (
-        <>
-          <AppText variant="label" color="textMuted" accessibilityRole="header">Archived</AppText>
-          <Card>{archived.map((a) => <AccountRow key={a.id} account={a} />)}</Card>
-        </>
+        <View>
+          <AppText variant="strong" accessibilityRole="header">Archived</AppText>
+          <AccountRows accounts={archived} />
+        </View>
       ) : null}
-      <AppText variant="small" color="textMuted">Spendly never asks for card numbers, PINs or bank passwords.</AppText>
+      <AppText variant="small" color="textMuted" style={{ marginTop: 'auto' }}>
+        Spendly never asks for card numbers, PINs or bank passwords.
+      </AppText>
     </Screen>
   );
 }

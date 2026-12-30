@@ -94,7 +94,7 @@ it('a forgotten password is reset with the emailed code', async () => {
 
   await type('Code', '123456');
   await type('New password', 'harbour-maple-77');
-  await fireEvent.press(screen.getByRole('button', { name: 'Set new password' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Save and log in' }));
 
   await waitFor(() => expect(screen).toHavePathname('/login'));
   expect(http.post).toHaveBeenLastCalledWith('/api/v1/auth/password-reset/confirm',

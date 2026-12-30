@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ACCOUNTS_KEY, accountsApi } from '../src/api/accounts';
 import { AccountFields, accountDetails, checkAccount } from '../src/accounts/AccountForm';
 import { AppText, Heading } from '../src/components/AppText';
+import { Bottom } from '../src/components/Bottom';
 import { Button } from '../src/components/Button';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
@@ -25,12 +26,14 @@ export default function NewAccount() {
     });
 
   return (
-    <Screen edges={[]}>
+    <Screen back backTo="/accounts">
       <Heading>Add an account</Heading>
       {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
       <AccountFields onDone={add} form={form} latestDate={today} />
-      <AppText variant="small" color="textMuted">Spendly never asks for card numbers, PINs or bank passwords.</AppText>
-      <Button label={form.busy ? 'Adding…' : 'Add account'} onPress={add} disabled={form.busy} />
+      <AppText color="textMuted">Spendly never asks for card numbers, PINs or bank passwords.</AppText>
+      <Bottom>
+        <Button label={form.busy ? 'Adding…' : 'Add account'} onPress={add} busy={form.busy} />
+      </Bottom>
     </Screen>
   );
 }

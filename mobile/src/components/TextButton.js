@@ -2,11 +2,11 @@ import { Pressable } from 'react-native';
 
 import { AppText } from './AppText';
 
-/** A quieter button for secondary actions, such as "Forgot password?". */
-export function TextButton({ label, onPress, color = 'text' }) {
+/** The kit's link (.link): bold and underlined, at least 44 points to tap. */
+export function TextButton({ label, onPress, color = 'text', align = 'center' }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}
-      style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'center', paddingHorizontal: 8 }}>
+      style={{ minHeight: 44, justifyContent: 'center', alignSelf: align === 'start' ? 'flex-start' : 'center' }}>
       <AppText variant="strong" color={color} style={{ textDecorationLine: 'underline' }}>{label}</AppText>
     </Pressable>
   );

@@ -1,11 +1,12 @@
 import { formatRupees } from '@spendly/design';
+import { View } from 'react-native';
 
-import { AppText } from '../components/AppText';
 import { Choices } from '../components/Choices';
 import { DateField } from '../components/DateField';
 import { TextField } from '../components/TextField';
 import { useFieldChain } from '../components/useFieldChain';
 import { readAmount } from '../money/amountInput';
+import { useTheme } from '../theme/useTheme';
 import { ACCOUNT_TYPES } from './types';
 
 /** The checks made before an account is sent. A card's amount is what's owed. */
@@ -27,6 +28,7 @@ export function accountDetails(values) {
 
 /** Name, type, starting amount and date. lockType keeps the main Cash account a cash account. */
 export function AccountFields({ form, latestDate, lockType, onDone }) {
+  const theme = useTheme();
   const chain = useFieldChain(2, onDone);
   const owed = form.values.type === 'credit_card';
   const example = readAmount(form.values.amount, { owed: true }).amount;
@@ -37,19 +39,25 @@ export function AccountFields({ form, latestDate, lockType, onDone }) {
         <Choices label="Type" options={ACCOUNT_TYPES} value={form.values.type} onChange={form.set('type')} />
       )}
       <TextField {...chain(0)} label="Name" value={form.values.name} onChangeText={form.set('name')} error={form.errors.name} maxLength={40} />
-      <TextField
-        {...chain(1)}
-        label={owed ? 'How much do you owe today?' : 'Starting balance'}
-        value={form.values.amount}
-        onChangeText={form.set('amount')}
-        error={form.errors.amount ?? form.errors.openingBalance}
-        hint={owed ? owedHelp : undefined}
-        keyboardType={owed ? 'decimal-pad' : 'numbers-and-punctuation'}
-        placeholder="₹0"
-      />
-      {owed ? <AppText variant="small" color="textMuted">{owedHelp}</AppText> : null}
-      <DateField label="Starting from" value={form.values.openingDate} onChange={form.set('openingDate')}
-        latest={latestDate} error={form.errors.openingDate} />
+      {/* Amount and date side by side, as in the Edit account mockup; a card's longer question gets the full width. */}
+      <View style={owed ? { gap: theme.space.lg } : { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md }}>
+        <View style={owed ? null : { flexGrow: 1, flexBasis: 140 }}>
+          <TextField
+            {...chain(1)}
+            label={owed ? 'How much do you owe today?' : 'Starting balance'}
+            value={form.values.amount}
+            onChangeText={form.set('amount')}
+            error={form.errors.amount ?? form.errors.openingBalance}
+            help={owed ? owedHelp : undefined}
+            keyboardType={owed ? 'decimal-pad' : 'numbers-and-punctuation'}
+            placeholder="₹0"
+          />
+        </View>
+        <View style={owed ? null : { flexGrow: 1, flexBasis: 140 }}>
+          <DateField label="Starting from" value={form.values.openingDate} onChange={form.set('openingDate')}
+            latest={latestDate} error={form.errors.openingDate} />
+        </View>
+      </View>
     </>
   );
 }

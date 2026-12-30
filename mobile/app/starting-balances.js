@@ -3,10 +3,10 @@ import { useState } from 'react';
 
 import { ACCOUNTS_KEY, accountsApi } from '../src/api/accounts';
 import { AppText, Heading } from '../src/components/AppText';
+import { Bottom } from '../src/components/Bottom';
 import { Button } from '../src/components/Button';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
-import { TextButton } from '../src/components/TextButton';
 import { useFieldChain } from '../src/components/useFieldChain';
 import { TextField } from '../src/components/TextField';
 import { session } from '../src/auth/session';
@@ -63,10 +63,12 @@ export default function StartingBalances() {
       <TextField {...chain(0)} label="In your bank" value={bank} onChangeText={setBank} error={errors.bank}
         keyboardType="decimal-pad" placeholder="₹0" />
       <TextField {...chain(1)} label="In cash" value={cash} onChangeText={setCash} error={errors.cash}
-        keyboardType="decimal-pad" placeholder="₹0" hint="A rough figure is fine." />
-      <AppText variant="small" color="textMuted">A rough figure is fine. Have a credit card or another account? Add it any time from Accounts.</AppText>
-      <Button label={busy ? 'Saving…' : 'Start tracking'} onPress={start} disabled={busy} />
-      <TextButton label="Skip for now" onPress={() => session.finishSetup()} />
+        keyboardType="decimal-pad" placeholder="₹0" help="A rough figure is fine." />
+      <AppText color="textMuted">Have a credit card or another account? Add it any time from Accounts.</AppText>
+      <Bottom>
+        <Button label={busy ? 'Saving…' : 'Start tracking'} onPress={start} busy={busy} />
+        <Button tone="quiet" label="Skip for now" onPress={() => session.finishSetup()} disabled={busy} />
+      </Bottom>
     </Screen>
   );
 }

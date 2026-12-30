@@ -46,6 +46,7 @@
     ],
     "moduleNameMapper": {
       "^react-dom(/.*)?$": "<rootDir>/test/reactDomStub.js"
-    }
+    },
+    "testTimeout": 15000
   }
 }

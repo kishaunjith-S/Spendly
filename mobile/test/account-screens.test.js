@@ -24,7 +24,7 @@ describe('confirming the email', () => {
     answer('post', '/api/v1/me/email-verification/confirm', { status: 204 });
     await renderRouter('./app', { initialUrl: '/' });
 
-    await fireEvent.press(await screen.findByRole('button', { name: /Confirm your email/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Enter the code' }));
     await waitFor(() => expect(screen).toHavePathname('/confirm-email'));
     expect(screen.getByText(/meera@example.test/)).toBeTruthy();
 
@@ -33,14 +33,14 @@ describe('confirming the email', () => {
 
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(http.post).toHaveBeenCalledWith('/api/v1/me/email-verification/confirm', { code: '654321' });
-    expect(screen.queryByRole('button', { name: /Confirm your email/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Enter the code' })).toBeNull();
   });
 
   it('a confirmed email shows no banner', async () => {
     await loggedIn();
     await renderRouter('./app', { initialUrl: '/' });
-    await screen.findByRole('header', { name: 'Spendly' });
-    expect(screen.queryByRole('button', { name: /Confirm your email/ })).toBeNull();
+    await screen.findByRole('header', { name: 'Home' });
+    expect(screen.queryByRole('button', { name: 'Enter the code' })).toBeNull();
   });
 
   it('a wrong code says so and stays on the screen', async () => {

@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 
-import { Heading } from '../../src/components/AppText';
+import { AppText, Heading } from '../../src/components/AppText';
+import { Bottom } from '../../src/components/Bottom';
 import { Button } from '../../src/components/Button';
 import { Notice } from '../../src/components/Notice';
 import { Screen } from '../../src/components/Screen';
@@ -22,7 +24,7 @@ export default function Login() {
 
   const chain = useFieldChain(2, logIn);
   return (
-    <Screen edges={[]}>
+    <Screen back backTo="/welcome">
       <Heading>Welcome back</Heading>
       {reset ? <Notice title="Password changed. Log in with your new password." /> : null}
       {form.problem ? <Notice tone="alert" {...form.problem} /> : null}
@@ -30,8 +32,14 @@ export default function Login() {
         autoComplete="email" keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" />
       <TextField {...chain(1)} label="Password" value={form.values.password} onChangeText={form.set('password')} error={form.errors.password}
         secure autoComplete="current-password" textContentType="password" />
-      <Button label={form.busy ? 'Logging in…' : 'Log in'} onPress={logIn} disabled={form.busy} />
-      <TextButton label="Forgot password?" onPress={() => router.push('/forgot-password')} />
+      <TextButton align="start" label="Forgot your password?" onPress={() => router.push('/forgot-password')} />
+      <Bottom>
+        <Button label={form.busy ? 'Logging in…' : 'Log in'} onPress={logIn} busy={form.busy} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 6 }}>
+          <AppText color="textMuted">New to Spendly?</AppText>
+          <TextButton label="Create an account" onPress={() => router.replace('/register')} />
+        </View>
+      </Bottom>
     </Screen>
   );
 }

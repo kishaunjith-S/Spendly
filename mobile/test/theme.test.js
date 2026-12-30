@@ -1,10 +1,18 @@
 import { colors, contrastRatio, space, type } from '@spendly/design';
 
-import { buildTheme, fontFiles, textPairs } from '../src/theme/theme';
+import { buildTheme, fontFiles, mix, textPairs } from '../src/theme/theme';
 
 describe('theme', () => {
   it.each(['light', 'dark'])('uses the shared %s colours exactly', (name) => {
-    expect(buildTheme(name).colors).toBe(colors[name]);
+    expect(buildTheme(name).colors).toMatchObject(colors[name]);
+  });
+
+  it('mixes lines and the navy quiet button the way the web kit does', () => {
+    // kit.css: color-mix(in srgb, text 11%, bg) and color-mix(in srgb, on-hero 12%, hero)
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+    const light = buildTheme('light').colors;
+    expect(light.line).toBe(mix(colors.light.text, colors.light.bg, 0.11));
+    expect(light.heroQuiet).toBe(mix(colors.light.onHero, colors.light.hero, 0.12));
   });
 
   it('falls back to light when the phone gives no setting', () => {

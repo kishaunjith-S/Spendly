@@ -76,7 +76,7 @@ describe('starting balances after creating an account', () => {
     await type('In cash', '2450.5');
     await fireEvent.press(screen.getByRole('button', { name: 'Start tracking' }));
 
-    expect(await screen.findByRole('header', { name: 'Spendly' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Home' })).toBeTruthy();
     const today = todayIn('Asia/Kolkata');
     expect(http.post).toHaveBeenCalledWith('/api/v1/accounts',
       { name: 'Bank account', type: 'savings', openingBalance: '18500.00', openingDate: today });
@@ -89,7 +89,7 @@ describe('starting balances after creating an account', () => {
     await register();
     await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
 
-    expect(await screen.findByRole('header', { name: 'Spendly' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Home' })).toBeTruthy();
     expect(http.put).not.toHaveBeenCalled();
     expect(http.post).not.toHaveBeenCalledWith('/api/v1/accounts', expect.anything());
   });
@@ -111,7 +111,7 @@ describe('starting balances after creating an account', () => {
     await type('Email', 'meera@example.test');
     await type('Password', 'lighthouse-fern-42');
     await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
-    expect(await screen.findByRole('header', { name: 'Spendly' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Home' })).toBeTruthy();
   });
 });
 
@@ -126,9 +126,8 @@ describe('Home and Accounts', () => {
     expect(await screen.findByText('HDFC savings')).toBeTruthy();
     expect(screen.getByText('₹18,500')).toBeTruthy();
     expect(screen.getByText('−₹6,000')).toBeTruthy();
-    expect(screen.getByText('Total after card dues')).toBeTruthy();
     expect(screen.getByText('₹12,500')).toBeTruthy();
-    expect(screen.getByText('Card dues −₹6,000')).toBeTruthy();
+    expect(screen.getByText('after ₹6,000 in card dues')).toBeTruthy();
   });
 
   it('archived accounts are listed apart', async () => {

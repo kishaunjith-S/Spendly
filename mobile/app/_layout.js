@@ -42,34 +42,29 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <StatusBar style={theme.name === 'dark' ? 'light' : 'dark'} />
       <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: theme.colors.bg },
-          headerTintColor: theme.colors.text,
-          headerTitleStyle: { fontFamily: theme.text.strong.fontFamily },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: theme.colors.bg },
-        }}
+        // No bar across the top: as in the mockups, each screen draws its own back chevron and title.
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.bg } }}
       >
         <Stack.Protected guard={signedIn && !needsSetup} redirectTo={home}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-          <Stack.Screen name="confirm-email" options={{ title: '' }} />
-          <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
-          <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
-          <Stack.Screen name="delete-account" options={{ title: '' }} />
-          <Stack.Screen name="accounts" options={{ title: 'Accounts' }} />
-          <Stack.Screen name="account-new" options={{ title: '' }} />
-          <Stack.Screen name="account/[id]" options={{ title: '' }} />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="confirm-email" />
+          <Stack.Screen name="edit-profile" />
+          <Stack.Screen name="change-password" />
+          <Stack.Screen name="delete-account" />
+          <Stack.Screen name="accounts" />
+          <Stack.Screen name="account-new" />
+          <Stack.Screen name="account/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={settingUp} redirectTo={home}>
-          <Stack.Screen name="starting-balances" options={{ headerShown: false }} />
+          <Stack.Screen name="starting-balances" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo={home}>
-          <Stack.Screen name="(auth)/welcome" options={{ headerShown: false }} />
-          <Stack.Screen name="(auth)/register" options={{ title: '' }} />
-          <Stack.Screen name="(auth)/login" options={{ title: '' }} />
-          <Stack.Screen name="(auth)/forgot-password" options={{ title: '' }} />
-          <Stack.Screen name="(auth)/reset-password" options={{ title: '' }} />
+          <Stack.Screen name="(auth)/welcome" />
+          <Stack.Screen name="(auth)/register" />
+          <Stack.Screen name="(auth)/login" />
+          <Stack.Screen name="(auth)/forgot-password" />
+          <Stack.Screen name="(auth)/reset-password" />
         </Stack.Protected>
       </Stack>
     </QueryClientProvider>

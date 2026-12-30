@@ -17,7 +17,7 @@ it('opens on Home, visits every tab, and opens Settings from Home', async () => 
     ['Budgets', '/budgets', 'Your budgets'],
     ['Insights', '/insights', 'Your insights'],
     ['Add', '/add', 'Add an expense'],
-    ['Home', '/', 'Spendly'],
+    ['Home', '/', 'Home'],
   ]) {
     await fireEvent.press(tabButton(tab));
     await waitFor(() => expect(screen).toHavePathname(path));
@@ -27,4 +27,4 @@ it('opens on Home, visits every tab, and opens Settings from Home', async () => 
   await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
   await waitFor(() => expect(screen).toHavePathname('/settings'));
   expect(await screen.findByText('Connected to Spendly')).toBeTruthy();
-}, 15000); // one long journey through every tab, so it gets more than the default 5 seconds
+});
