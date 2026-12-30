@@ -141,6 +141,86 @@ describe('quick add', () => {
     expect(await screen.findByText(/Paytm was reopened because its balance isn’t zero any more/)).toBeTruthy();
   });
 
+  it('trying again after a timeout sends the same ID, so it can only be saved once', async () => {
+    let calls = 0;
+    await setUp({ post: async (body) => {
+      calls += 1;
+      if (calls === 1) throw { isAxiosError: true, code: 'ECONNABORTED', request: {}, response: undefined };
+      return { data: { ...body, version: 0, reopenedAccounts: [] } };
+    } });
+    await typeAmount('250');
+    await fireEvent.press(screen.getByRole('button', { name: 'Food' }));
+    expect(await screen.findByText('Spendly is taking too long')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Food' }));
+
+    await waitFor(() => expect(saves()).toHaveLength(2));
+    expect(saves()[1][1].id).toBe(saves()[0][1].id);
+  });
+
+  it('a new amount after a timeout is a new expense with a new ID', async () => {
+    let calls = 0;
+    await setUp({ post: async (body) => {
+      calls += 1;
+      if (calls === 1) throw { isAxiosError: true, code: 'ECONNABORTED', request: {}, response: undefined };
+      return { data: { ...body, version: 0, reopenedAccounts: [] } };
+    } });
+    await typeAmount('250');
+    await fireEvent.press(screen.getByRole('button', { name: 'Food' }));
+    await screen.findByText('Spendly is taking too long');
+
+    await typeAmount('40');
+    await fireEvent.press(screen.getByRole('button', { name: 'Food' }));
+
+    await waitFor(() => expect(saves()).toHaveLength(2));
+    expect(saves()[1][1].id).not.toBe(saves()[0][1].id);
+  });
+
+  it('a double tap saves once', async () => {
+    await setUp();
+    await typeAmount('250');
+    const food = screen.getByRole('button', { name: 'Food' });
+    await act(async () => {
+      fireEvent.press(food);
+      fireEvent.press(food);
+    });
+
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(screen.queryByText('Type an amount first')).toBeNull();
+  });
+
+  it('says so when undo fails', async () => {
+    await setUp();
+    http.delete.mockImplementation(async () => { throw { isAxiosError: true, request: {}, response: undefined }; });
+    await typeAmount('250');
+    await fireEvent.press(screen.getByRole('button', { name: 'Food' }));
+    await waitFor(() => expect(saves()).toHaveLength(1));
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Undo' }));
+
+    expect(await screen.findByText('Couldn’t undo. Delete it from History.')).toBeTruthy();
+  });
+
+  it('undo after a timed-out save still removes it', async () => {
+    let fail;
+    await setUp({ post: (body) => new Promise((resolve, reject) => {
+      if (!fail) { fail = () => reject({ isAxiosError: true, code: 'ECONNABORTED', request: {}, response: undefined }); return; }
+      resolve({ data: { ...body, version: 0, reopenedAccounts: [] } });
+    }) });
+    await typeAmount('250');
+    await fireEvent.press(screen.getByRole('button', { name: 'Food' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Undo' }));
+    await act(async () => fail());
+
+    // The server may have saved it, so the same ID is sent again (saved at most once), then deleted.
+    await waitFor(() => expect(http.delete).toHaveBeenCalledTimes(1));
+    expect(saves()).toHaveLength(2);
+    expect(saves()[1][1].id).toBe(saves()[0][1].id);
+    expect(http.delete).toHaveBeenCalledWith(`/api/v1/transactions/${saves()[0][1].id}`);
+    expect(screen.queryByText('Spendly is taking too long')).toBeNull();
+    expect(screen.getByLabelText('Amount').props.value).toBe('');
+  });
+
   it('uses the account chosen last time on this phone', async () => {
     await setUp();
     await fireEvent.press(screen.getByRole('button', { name: 'Account, Cash' }));

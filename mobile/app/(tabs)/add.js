@@ -56,7 +56,7 @@ export default function Add() {
   const accounts = useAccounts();
 
   const [kind, setKind] = useState('expense');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmountState] = useState('');
   const [accountId, setAccountId] = useState(null);
   const [when, setWhen] = useState(() => new Date());
   const [more, setMore] = useState(false);
@@ -65,8 +65,19 @@ export default function Add() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [picking, setPicking] = useState(null); // 'account' or 'category'
   const box = useRef(null);
+  const setAmount = (next) => {
+    const value = typeof next === 'function' ? next(typedNow.current) : next;
+    typedNow.current = value;
+    setAmountState(value);
+  };
   const shake = useRef(new Animated.Value(0)).current;
   const saving = useRef(new Map()); // id -> the save's promise, so Undo can wait for it
+  const undone = useRef(new Set()); // ids whose Undo was tapped
+  // A save that got no answer (timed out or the connection dropped) may still have reached the
+  // server. Trying the same thing again reuses its ID, so the server can only record it once.
+  const unanswered = useRef(null); // { key, body }
+  const typedNow = useRef(''); // the amount as typed, read without waiting for a render
+  const lastTap = useRef(0);
 
   // The keyboard opens every time the Add tab is shown, not only the first time.
   useFocusEffect(
@@ -100,28 +111,54 @@ export default function Add() {
       Animated.timing(shake, { toValue, duration: 60, useNativeDriver: true }))).start();
   };
 
-  async function undo(id) {
+  const couldntUndo = () => toast.show({ message: 'Couldn’t undo. Delete it from History.' });
+  const noAnswer = (error) => ['timeout', 'network'].includes(toApiError(error).kind);
+
+  async function undo(body) {
+    const { id } = body;
+    undone.current.add(id);
     try {
       await saving.current.get(id);
-    } catch {
-      return; // it never saved, so there is nothing to take back
+    } catch (error) {
+      if (!noAnswer(error)) return; // the server refused it, so there is nothing to take back
+      // It may have been saved anyway: send it again with the same ID (saved at most once), then delete.
+      try {
+        await transactionsApi.create(body);
+      } catch {
+        return couldntUndo();
+      }
     }
-    await transactionsApi.remove(id);
+    try {
+      await transactionsApi.remove(id);
+    } catch {
+      return couldntUndo();
+    }
+    if (unanswered.current?.body.id === id) {
+      unanswered.current = null;
+      setAmount('');
+      setProblem(null);
+    }
     await afterMoneyChange(queryClient);
   }
 
   async function save(categoryId) {
-    const { amount: value } = readAmount(amount);
+    const typed = typedNow.current;
+    // A second tap of a double tap finds the amount already cleared: ignore it quietly.
+    if (typed === '' && Date.now() - lastTap.current < 1000) return;
+    const { amount: value } = readAmount(typed);
     if (!value || value === '0.00') return nudge();
     if (!categoryId || !accountId) return;
+    lastTap.current = Date.now();
     const zone = deviceTimeZone();
-    const body = {
-      id: newId(), type: kind, amount: value, categoryId, accountId,
-      occurredAt: when.toISOString(), localDate: todayIn(zone, when), timeZone: zone,
+    const fields = {
+      type: kind, amount: value, categoryId, accountId,
       merchant: details.merchant.trim() || null, description: details.description.trim() || null,
       paymentMethod: details.paymentMethod, notes: details.notes.trim() || null,
     };
-    const typed = amount;
+    const key = JSON.stringify(fields);
+    const body = unanswered.current?.key === key ? unanswered.current.body
+      : { id: newId(), ...fields, occurredAt: when.toISOString(), localDate: todayIn(zone, when), timeZone: zone };
+    unanswered.current = null;
     setProblem(null);
     setFieldErrors({});
     setAmount('');
@@ -129,12 +166,12 @@ export default function Add() {
     const promise = transactionsApi.create(body);
     saving.current.set(body.id, promise);
     const showSaved = (note = '') =>
-      toast.show({ message: note ? `Saved.${note}` : 'Saved', actionLabel: 'Undo', onAction: () => undo(body.id) });
+      toast.show({ message: note ? `Saved.${note}` : 'Saved', actionLabel: 'Undo', onAction: () => undo(body) });
     showSaved();
     try {
       const saved = await promise;
       if (user) lastAccount.set(user.id, accountId);
-      if (saved.reopenedAccounts?.length) showSaved(reopenedNote(saved.reopenedAccounts));
+      if (saved.reopenedAccounts?.length && !undone.current.has(body.id)) showSaved(reopenedNote(saved.reopenedAccounts));
       if (more) {
         setMore(false);
         setDetails(emptyDetails());
@@ -142,14 +179,13 @@ export default function Add() {
       }
       await afterMoneyChange(queryClient);
     } catch (error) {
+      if (undone.current.has(body.id)) return; // Undo deals with it
       toast.hide();
+      if (noAnswer(error)) unanswered.current = { key, body };
       setAmount((current) => current || typed);
       const apiError = toApiError(error);
       setProblem(isOffline(error) ? OFFLINE : apiError.title);
       setFieldErrors(apiError.fieldErrors ?? {});
-    } finally {
-      // Keep the finished promise a little longer, so a late Undo still finds it.
-      setTimeout(() => saving.current.delete(body.id), 10000);
     }
   }
 

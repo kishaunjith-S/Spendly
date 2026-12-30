@@ -166,7 +166,8 @@ From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-des
 - History groups entries by day, with each day's spending, and loads 50 at a time.
 - Tapping an entry opens Edit, where anything can be changed or the entry deleted (after a confirm). If it changed on another device first, the newest version is loaded instead of being overwritten.
 - If an edit or delete makes an archived account's balance non-zero, that account reopens and the app says so. An entry dated before an account's starting balance doesn't change today's balance, and Edit explains this.
-- 119 backend tests, 135 app tests and 42 design tests; Expo's 20 checks pass.
+- 121 backend tests, 140 app tests and 42 design tests; Expo's 20 checks pass.
+- Trying again after quick add got no answer reuses the same ID, so a slow connection can't record an expense twice. A double tap saves once, and a failed Undo says so.
 
 ## Technical debt and bugs
 

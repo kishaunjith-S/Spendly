@@ -94,6 +94,9 @@ public class AccountService {
         }
         var clean = check(userId, zone, details, accountId);
         account.change(clean.name(), clean.type(), clean.openingBalance(), clean.openingDate(), clock.instant());
+        // Money rule 7: an archived account whose balance an edit makes non-zero comes back, so no
+        // money is missing from the total.
+        if (account.isArchived() && balanceOf(account).signum() != 0) reopen(account);
         return account;
     }
 

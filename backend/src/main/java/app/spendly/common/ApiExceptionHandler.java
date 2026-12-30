@@ -104,8 +104,21 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     /** Anything unexpected: the real error goes to the log with the request ID, never to the caller. */
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> unexpected(Exception ex, HttpServletRequest request) {
-        log.error("Request failed", ex);
+        if (ex instanceof org.springframework.dao.DataAccessException) {
+            // A database error can quote the whole row ("Failing row contains (… 250.00, merchant …)"),
+            // so only its kind and SQL state are logged, never its message (Phase 1 section 9).
+            log.error("Request failed: {} (SQL state {})", ex.getClass().getSimpleName(), sqlState(ex));
+        } else {
+            log.error("Request failed", ex);
+        }
         return respond(Problems.of(ApiProblem.INTERNAL, request));
+    }
+
+    private static String sqlState(Throwable ex) {
+        for (var cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof java.sql.SQLException sql && sql.getSQLState() != null) return sql.getSQLState();
+        }
+        return "unknown";
     }
 
     private static ResponseEntity<Object> respond(ProblemDetail body) {

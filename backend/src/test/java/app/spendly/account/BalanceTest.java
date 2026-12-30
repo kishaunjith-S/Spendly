@@ -88,6 +88,24 @@ class BalanceTest extends UserTestSupport {
     }
 
     @Test
+    void anArchivedAccountReopensWhenAnEditMakesItsBalanceNonZero() throws Exception {
+        var person = register();
+        var savings = account(person, "Savings", "savings", "500", "2026-06-01");
+        entry(person, savings, "-500.00", "2026-06-05");
+        var id = savings.path("id").asString();
+        assertThat(post("/api/v1/accounts/" + id + "/archive", "", person.auth()).statusCode()).isEqualTo(200);
+
+        var response = method("PUT", "/api/v1/accounts/" + id, """
+                {"name":"Savings","type":"savings","openingBalance":"500","openingDate":"2026-06-10","version":1}""",
+                person.auth());
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        assertThat(body(response).path("balance").asString()).isEqualTo("500.00");
+        assertThat(body(response).path("archived").asBoolean()).isFalse();
+        assertThat(body(get("/api/v1/accounts", person.auth())).path("total").asString()).isEqualTo("500.00");
+    }
+
+    @Test
     void theTotalAddsEveryOpenBalance() throws Exception {
         var person = register();
         var bank = account(person, "Bank", "savings", "10000", "2026-06-10");
