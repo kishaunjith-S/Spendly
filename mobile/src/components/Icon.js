@@ -28,6 +28,7 @@ const SHAPES = {
   clock: [['circle', 12, 12, 8], ['path', 'M12 8v4l3 2']],
   check: [['path', 'M5 12l5 5 9-10']],
   search: [['circle', 11, 11, 6], ['path', 'M16 16l4 4']],
+  transfer: [['path', 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4']],
   // Category icons. fuel and bills come from the mockups; the rest are drawn in the same style.
   fuel: [['path', 'M5 20V5h9v15M4 20h11M5 11h9M14 9l4 3v5a1.5 1.5 0 0 0 3 0v-7']],
   bills: [['path', 'M13 3L6 13h5l-1 8 8-11h-6z']],

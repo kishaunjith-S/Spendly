@@ -85,7 +85,8 @@ export default function History() {
         )}
         renderItem={({ item }) => (
           <TransactionRow transaction={item} category={categoryById.get(item.categoryId)}
-            account={accountById.get(item.accountId)} onPress={() => router.push(`/transaction/${item.id}`)} />
+            account={accountById.get(item.accountId)} from={accountById.get(item.fromAccountId)}
+            to={accountById.get(item.toAccountId)} onPress={() => router.push(`/transaction/${item.id}`)} />
         )}
         onEndReached={() => {
           if (pages.hasNextPage && !pages.isFetchingNextPage) pages.fetchNextPage();

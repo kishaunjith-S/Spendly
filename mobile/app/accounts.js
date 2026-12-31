@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useAccounts } from '../src/api/accounts';
 import { typeIcon, typeLabel } from '../src/accounts/types';
 import { AppText, Heading } from '../src/components/AppText';
+import { Button } from '../src/components/Button';
 import { List, ListRow } from '../src/components/ListRow';
 import { Notice } from '../src/components/Notice';
 import { Screen } from '../src/components/Screen';
@@ -46,6 +47,7 @@ export default function Accounts() {
       ) : null}
       {isPending ? <AppText color="textMuted">Loading your accounts…</AppText> : null}
       {open.length ? <AccountRows accounts={open} /> : null}
+      {open.length ? <Button tone="quiet" label="Move money" onPress={() => router.push('/move-money')} /> : null}
       {archived.length ? (
         <View>
           <AppText variant="strong" accessibilityRole="header">Archived</AppText>

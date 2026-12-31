@@ -7,6 +7,7 @@ import { Icon } from '../src/components/Icon';
 import { ToastProvider, useToast } from '../src/components/Toast';
 import { dayLabel, deviceTimeZone } from '../src/money/dates';
 import { newId } from '../src/money/newId';
+import { addRupees, fromPaise, toPaise } from '../src/money/paise';
 
 const cat = (id, kind, position, recentUses = 0, archived = false) =>
   ({ id, kind, name: id, icon: 'food', colour: 'blue', position, fallback: false, archived, recentUses, version: 0 });
@@ -78,4 +79,21 @@ it("draws an unknown icon as the plain one instead of failing", async () => {
     'personal-care', 'investments', 'salary', 'freelancing', 'business', 'interest', 'gifts', 'search']) {
     await render(<Icon name={name} color="#000" />);
   }
+});
+
+describe('paise', () => {
+  it('adds amounts as text without JavaScript numbers', () => {
+    expect(addRupees('86300.00', '-2000.00')).toBe('84300.00');
+    expect(addRupees('-6000.00', '6000.00')).toBe('0.00');
+    expect(addRupees('0.10', '0.20')).toBe('0.30');
+    expect(addRupees('-0.50', '0.20')).toBe('-0.30');
+    expect(addRupees('9999999999999999.99', '0.01')).toBe('10000000000000000.00');
+  });
+
+  it('converts both ways', () => {
+    expect(toPaise('1250.50')).toBe(125050n);
+    expect(toPaise('-6000.00')).toBe(-600000n);
+    expect(fromPaise(-5n)).toBe('-0.05');
+    expect(fromPaise(0n)).toBe('0.00');
+  });
 });

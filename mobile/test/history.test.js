@@ -21,10 +21,14 @@ async function withHistory(pages) {
   const get = http.get.getMockImplementation();
   http.get.mockImplementation(async (url, config) => {
     if (url === '/api/v1/transactions') return { data: pages[config?.params?.page ?? 0] };
-    if (url === '/api/v1/accounts') return { data: { accounts: [CASH], total: '0.00', cardDues: '0.00' } };
+    if (url === '/api/v1/accounts') return { data: { accounts: [CASH, SAVINGS], total: '0.00', cardDues: '0.00' } };
     return get(url, config);
   });
 }
+
+const SAVINGS = { ...CASH, id: 'sav1', name: 'Savings', type: 'savings', defaultCash: false };
+const MOVE = tx('t4', { type: 'transfer', amount: '2000.00', categoryId: null, accountId: null,
+  fromAccountId: 'sav1', toAccountId: 'cash1' });
 
 const page = (n, items, hasMore, dayTotals) => ({ items, page: n, size: 50, hasMore, dayTotals });
 
@@ -80,6 +84,16 @@ describe('History', () => {
     await renderRouter('./app', { initialUrl: '/history' });
 
     expect(await screen.findByText('Nothing here yet')).toBeTruthy();
+  });
+
+  it('shows a transfer as from → to, never as spending', async () => {
+    await withHistory([page(0, [MOVE], false, [{ date: TODAY, spending: '0.00', income: '0.00' }])]);
+    await renderRouter('./app', { initialUrl: '/history' });
+
+    expect(await screen.findByText('Savings → Cash')).toBeTruthy();
+    expect(screen.getByText('Transfer')).toBeTruthy();
+    expect(screen.getByText('₹2,000')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Savings to Cash, transfer, ₹2,000' })).toBeTruthy();
   });
 });
 
