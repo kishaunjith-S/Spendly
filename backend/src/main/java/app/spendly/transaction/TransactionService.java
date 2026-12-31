@@ -8,14 +8,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,11 +37,13 @@ public class TransactionService {
     private final TransactionRepository transactions;
     private final AccountService accounts;
     private final CategoryService categories;
+    private final TransactionSearch search;
     private final Clock clock;
 
     TransactionService(TransactionRepository transactions, AccountService accounts, CategoryService categories,
-            Clock clock) {
+            TransactionSearch search, Clock clock) {
         this.transactions = transactions;
+        this.search = search;
         this.accounts = accounts;
         this.categories = categories;
         this.clock = clock;
@@ -131,30 +130,31 @@ public class TransactionService {
     record Page(List<Saved> items, boolean hasMore, List<DayTotal> dayTotals) {}
 
     /**
-     * One page of History. Each date on the page gets its totals over the whole day, so a day
-     * that runs onto the next page still shows the right figure.
+     * One page of History for this query. Each date on the page gets its totals over every
+     * matching transaction that day, so a day that runs onto the next page still shows the right
+     * figure. Sorted by amount there are no day headers, so no totals either.
      */
     @Transactional(readOnly = true)
-    Page page(UUID userId, int page, int size) {
-        var slice = transactions.findByUserIdAndDeletedAtIsNullOrderByLocalDateDescOccurredAtDescIdDesc(userId,
-                PageRequest.of(page, size));
-        var rows = slice.getContent();
-        var linesOf = accounts.entriesOf(rows.stream().map(Transaction::getId).toList());
+    Page page(UUID userId, TransactionQuery query, int page, int size) {
+        var ids = search.ids(userId, query, page, size);
+        var hasMore = ids.size() > size;
+        var wanted = hasMore ? ids.subList(0, size) : ids;
+        var byId = new java.util.HashMap<UUID, Transaction>();
+        transactions.findAllById(wanted).forEach(t -> byId.put(t.getId(), t));
+        var rows = wanted.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+        var linesOf = accounts.entriesOf(wanted);
         var items = rows.stream()
                 .map(t -> new Saved(t, linesOf.getOrDefault(t.getId(), List.of()), List.of(), false)).toList();
-
         var dates = new LinkedHashSet<LocalDate>();
         rows.forEach(t -> dates.add(t.getLocalDate()));
-        var totals = new LinkedHashMap<LocalDate, BigDecimal[]>();
-        for (var date : dates) totals.put(date, new BigDecimal[] {ZERO, ZERO});
-        if (!dates.isEmpty()) {
-            for (var row : transactions.totalsOn(userId, dates)) {
-                totals.get((LocalDate) row[0])[row[1].equals("expense") ? 0 : 1] = (BigDecimal) row[2];
-            }
-        }
-        var dayTotals = new ArrayList<DayTotal>();
-        totals.forEach((date, sums) -> dayTotals.add(new DayTotal(date, sums[0], sums[1])));
-        return new Page(items, slice.hasNext(), dayTotals);
+        var dayTotals = query.byAmount() ? List.<DayTotal>of() : search.totalsOn(userId, query, dates);
+        return new Page(items, hasMore, dayTotals);
+    }
+
+    /** How many transactions match, for the "Show 23 results" button. */
+    @Transactional(readOnly = true)
+    long count(UUID userId, TransactionQuery query) {
+        return search.count(userId, query);
     }
 
     /** How often each category was used from this date onwards, so quick add can show the most used first. */

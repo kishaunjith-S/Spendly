@@ -18,6 +18,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.util.MultiValueMap;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -125,14 +126,23 @@ class TransactionController {
         return ResponseEntity.status(saved.created() ? HttpStatus.CREATED : HttpStatus.OK).body(view(saved));
     }
 
+    record Count(long count) {}
+
+    /** History: search, filters and sort come as query parameters (see TransactionQuery). */
     @GetMapping
     PageView page(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
+            @RequestParam(defaultValue = "50") int size, @RequestParam MultiValueMap<String, String> params) {
+        var query = TransactionQuery.of(params);
         var safePage = Math.max(page, 0);
         var safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
-        var result = transactions.page(users.current(jwt).getId(), safePage, safeSize);
+        var result = transactions.page(users.current(jwt).getId(), query, safePage, safeSize);
         return new PageView(result.items().stream().map(TransactionController::view).toList(), safePage, safeSize,
                 result.hasMore(), result.dayTotals());
+    }
+
+    @GetMapping("/count")
+    Count count(@AuthenticationPrincipal Jwt jwt, @RequestParam MultiValueMap<String, String> params) {
+        return new Count(transactions.count(users.current(jwt).getId(), TransactionQuery.of(params)));
     }
 
     @PutMapping("/{id}")
