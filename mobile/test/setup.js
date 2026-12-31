@@ -28,7 +28,12 @@ jest.mock('expo-secure-store', () => {
 // The phone makes real UUIDs; Node's own generator stands in for it.
 jest.mock('expo-crypto', () => ({ randomUUID: () => require('crypto').randomUUID() }));
 
+// The queue's SQLite runs on Node's built-in SQLite, with a fresh database for every test.
+jest.mock('expo-sqlite', () => require('./fakeSqlite'));
+
 beforeEach(() => {
+  require('./fakeSqlite').__reset();
+  require('../src/offline/db').__resetDb();
   const http = require('./mockHttp');
   Object.values(http).forEach((fn) => fn.mockReset());
   require('expo-secure-store').__store.clear();
