@@ -66,7 +66,7 @@ describe('History', () => {
     await fireEvent(screen.getByTestId('history-list'), 'endReached');
 
     expect(await screen.findByRole('button', { name: /^Transport, Transport/ })).toBeTruthy();
-    expect(http.get).toHaveBeenCalledWith('/api/v1/transactions', { params: { page: 1, size: 50 } });
+    expect(http.get).toHaveBeenCalledWith('/api/v1/transactions', expect.objectContaining({ params: { page: 1, size: 50, sort: 'newest' } }));
   });
 
   it('opens a transaction when its row is pressed', async () => {

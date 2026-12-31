@@ -2,6 +2,7 @@ import { formatRupees } from '@spendly/design';
 import { Pressable, View } from 'react-native';
 
 import { AppText } from '../components/AppText';
+import { formatDate } from '../money/dates';
 import { IconTile } from '../components/ListRow';
 import { useTheme } from '../theme/useTheme';
 
@@ -10,16 +11,19 @@ import { useTheme } from '../theme/useTheme';
  * "Category, Account" underneath, and the amount. Income shows a plus and says "income" to screen
  * readers, so colour is never the only sign.
  */
-export function TransactionRow({ transaction, category, account, from, to, onPress }) {
+export function TransactionRow({ transaction, category, account, from, to, showDate, onPress }) {
   const theme = useTheme();
   const transfer = transaction.type === 'transfer';
   const categoryName = category?.name ?? 'Category';
   // A transfer is "Savings → Cash": never spending or income, so no sign and no colour.
   const title = transfer ? `${from?.name ?? 'Account'} → ${to?.name ?? 'Account'}` : transaction.merchant || categoryName;
-  const note = transfer ? 'Transfer' : [categoryName, account?.name].filter(Boolean).join(', ');
+  const kindNote = transfer ? 'Transfer' : [categoryName, account?.name].filter(Boolean).join(', ');
+  // Sorted by amount there are no day headers, so each row says its own date.
+  const note = showDate ? `${kindNote}, ${formatDate(transaction.localDate)}` : kindNote;
   const income = transaction.type === 'income';
   const amount = `${income ? '+' : ''}${formatRupees(transaction.amount)}`;
-  const spoken = transfer ? [`${from?.name ?? 'Account'} to ${to?.name ?? 'Account'}`, 'transfer', amount]
+  const spoken = transfer ? [`${from?.name ?? 'Account'} to ${to?.name ?? 'Account'}`, 'transfer',
+    showDate ? formatDate(transaction.localDate) : null, amount]
     : [title, note, income ? 'income' : null, amount];
   return (
     <Pressable accessibilityRole="button"

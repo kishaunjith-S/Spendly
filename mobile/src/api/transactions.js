@@ -1,5 +1,5 @@
 // Transaction requests. Amounts are text such as '250.00' both ways; see src/money.
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { ACCOUNTS_KEY } from './accounts';
 import { authedApi } from './authed';
@@ -14,19 +14,33 @@ export const transactionsApi = {
   get: (id) => authedApi.get(`/api/v1/transactions/${id}`).then(data),
   update: (id, body) => authedApi.put(`/api/v1/transactions/${id}`, body).then(data),
   remove: (id) => authedApi.delete(`/api/v1/transactions/${id}`).then(data),
-  page: (page) => authedApi.get('/api/v1/transactions', { params: { page, size: PAGE_SIZE } }).then(data),
+  // indexes: null sends categoryId=a&categoryId=b, which the server reads as a list.
+  page: (page, params = {}) => authedApi.get('/api/v1/transactions',
+    { params: { ...params, page, size: PAGE_SIZE }, paramsSerializer: { indexes: null } }).then(data),
+  count: (params = {}) => authedApi.get('/api/v1/transactions/count',
+    { params, paramsSerializer: { indexes: null } }).then(data),
 };
 
 export const TRANSACTIONS_KEY = ['transactions'];
 
-/** History's pages, loaded one after another as the person scrolls. */
-export function useTransactionPages() {
+/**
+ * History's pages for a search and filters, loaded one after another as the person scrolls.
+ * The last results stay on screen while new ones load, so the search box never disappears.
+ */
+export function useTransactionPages(params = {}) {
   return useInfiniteQuery({
-    queryKey: [...TRANSACTIONS_KEY, 'pages'],
-    queryFn: ({ pageParam }) => transactionsApi.page(pageParam),
+    queryKey: [...TRANSACTIONS_KEY, 'pages', params],
+    queryFn: ({ pageParam }) => transactionsApi.page(pageParam, params),
     initialPageParam: 0,
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
   });
+}
+
+/** How many transactions these filters find, for "Show 23 results". */
+export function useTransactionCount(params, { enabled = true } = {}) {
+  return useQuery({ queryKey: [...TRANSACTIONS_KEY, 'count', params], queryFn: () => transactionsApi.count(params),
+    enabled, select: (result) => result.count });
 }
 
 export function useTransaction(id) {
