@@ -44,11 +44,14 @@ class TransactionController {
     /** The body of a create (needs id) and of an edit (needs version). */
     record TransactionRequest(
             UUID id,
-            @NotNull @Pattern(regexp = "expense|income", message = "Choose expense or income.") String type,
+            @NotNull @Pattern(regexp = "expense|income|transfer", message = "Choose expense, income or transfer.")
+            String type,
             @NotNull @DecimalMin(value = "0.01", message = "Enter an amount above zero.")
             @Digits(integer = 9, fraction = 2, message = "Use an amount such as 1250.50.") BigDecimal amount,
-            @NotNull UUID categoryId,
-            @NotNull UUID accountId,
+            UUID categoryId,
+            UUID accountId,
+            UUID fromAccountId,
+            UUID toAccountId,
             @NotNull Instant occurredAt,
             @NotNull LocalDate localDate,
             @NotBlank @Size(max = 64) String timeZone,
@@ -59,13 +62,13 @@ class TransactionController {
             Long version) {
 
         TransactionService.Details details() {
-            return new TransactionService.Details(type, amount, categoryId, accountId, occurredAt, localDate, timeZone,
-                    merchant, description, paymentMethod, notes);
+            return new TransactionService.Details(type, amount, categoryId, accountId, fromAccountId, toAccountId,
+                    occurredAt, localDate, timeZone, merchant, description, paymentMethod, notes);
         }
     }
 
     record TransactionView(String id, String type, BigDecimal amount, String categoryId, String accountId,
-            Instant occurredAt, LocalDate localDate, String timeZone, String merchant, String description,
+            String fromAccountId, String toAccountId, Instant occurredAt, LocalDate localDate, String timeZone, String merchant, String description,
             String paymentMethod, String notes, long version, List<Reopened> reopenedAccounts) {}
 
     record Deleted(List<Reopened> reopenedAccounts) {}
@@ -87,9 +90,14 @@ class TransactionController {
         var t = saved.transaction();
         return new TransactionView(t.getId().toString(), t.getType(), t.getAmount(),
                 t.getCategoryId() == null ? null : t.getCategoryId().toString(),
-                saved.accountId() == null ? null : saved.accountId().toString(), t.getOccurredAt(), t.getLocalDate(),
+                text(saved.accountId()), text(saved.fromAccountId()), text(saved.toAccountId()), t.getOccurredAt(),
+                t.getLocalDate(),
                 t.getTimeZone(), t.getMerchant(), t.getDescription(), t.getPaymentMethod(), t.getNotes(),
                 t.getVersion(), saved.reopened());
+    }
+
+    private static String text(UUID id) {
+        return id == null ? null : id.toString();
     }
 
     /** A malformed ID is just another transaction that doesn't exist. */

@@ -154,20 +154,17 @@ public class AccountService {
         return reopened;
     }
 
-    /** The account an income or expense was recorded against, or null once its entries are gone. */
+    /**
+     * Each transaction's entries, in one query: one line for income or an expense, two for a
+     * transfer (negative on From, positive on To). A deleted transaction has none.
+     */
     @Transactional(readOnly = true)
-    public UUID accountOfEntry(UUID transactionId) {
-        var found = entries.findByTransactionId(transactionId);
-        return found.isEmpty() ? null : found.getFirst().getAccountId();
-    }
-
-    /** The account of each transaction's first entry, in one query: for listing many at once. */
-    @Transactional(readOnly = true)
-    public Map<UUID, UUID> accountsOfEntries(java.util.Collection<UUID> transactionIds) {
-        var result = new HashMap<UUID, UUID>();
+    public Map<UUID, List<EntryLine>> entriesOf(java.util.Collection<UUID> transactionIds) {
+        var result = new HashMap<UUID, List<EntryLine>>();
         if (transactionIds.isEmpty()) return result;
         for (var entry : entries.findByTransactionIdIn(transactionIds)) {
-            result.putIfAbsent(entry.getTransactionId(), entry.getAccountId());
+            result.computeIfAbsent(entry.getTransactionId(), id -> new java.util.ArrayList<>())
+                    .add(new EntryLine(entry.getAccountId(), entry.getAmount()));
         }
         return result;
     }

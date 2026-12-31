@@ -50,11 +50,34 @@ public class TransactionService {
         this.clock = clock;
     }
 
-    record Details(String type, BigDecimal amount, UUID categoryId, UUID accountId, Instant occurredAt,
-            LocalDate localDate, String timeZone, String merchant, String description, String paymentMethod,
-            String notes) {}
+    /** For income and expenses, categoryId and accountId; for a transfer, fromAccountId and toAccountId. */
+    record Details(String type, BigDecimal amount, UUID categoryId, UUID accountId, UUID fromAccountId,
+            UUID toAccountId, Instant occurredAt, LocalDate localDate, String timeZone, String merchant,
+            String description, String paymentMethod, String notes) {}
 
-    record Saved(Transaction transaction, UUID accountId, List<Reopened> reopened, boolean created) {}
+    /** A transaction with its entries: one line for income or an expense, two for a transfer. */
+    record Saved(Transaction transaction, List<EntryLine> lines, List<Reopened> reopened, boolean created) {
+
+        /** The account of income or an expense. */
+        UUID accountId() {
+            return transaction.getType().equals("transfer") || lines.isEmpty() ? null : lines.getFirst().accountId();
+        }
+
+        /** A transfer's From: the account the money left. */
+        UUID fromAccountId() {
+            return side(-1);
+        }
+
+        UUID toAccountId() {
+            return side(1);
+        }
+
+        private UUID side(int sign) {
+            if (!transaction.getType().equals("transfer")) return null;
+            return lines.stream().filter(l -> l.amount().signum() == sign).map(EntryLine::accountId).findFirst()
+                    .orElse(null);
+        }
+    }
 
     /**
      * Saves a new transaction, or answers with the one already saved under this ID, so an upload
@@ -66,8 +89,9 @@ public class TransactionService {
         if (existing != null) return existing;
         var clean = check(userId, details);
         var transaction = transactions.saveAndFlush(new Transaction(id, userId, clean, clock.instant()));
-        var reopened = accounts.replaceEntries(userId, id, clean.localDate(), lines(clean));
-        return new Saved(transaction, clean.accountId(), reopened, true);
+        var lines = lines(clean);
+        var reopened = accounts.replaceEntries(userId, id, clean.localDate(), lines);
+        return new Saved(transaction, lines, reopened, true);
     }
 
     /** The saved copy of this ID, 410 if it was deleted, 409 if it is someone else's, or null. */
@@ -78,13 +102,12 @@ public class TransactionService {
         var transaction = found.get();
         if (!transaction.getUserId().equals(userId)) throw new ApiException(ApiProblem.CONFLICT);
         if (transaction.isDeleted()) throw new ApiException(ApiProblem.TRANSACTION_DELETED);
-        return new Saved(transaction, accountOf(transaction), List.of(), false);
+        return withEntries(transaction);
     }
 
     @Transactional(readOnly = true)
     Saved get(UUID userId, UUID id) {
-        var transaction = load(userId, id);
-        return new Saved(transaction, accountOf(transaction), List.of(), false);
+        return withEntries(load(userId, id));
     }
 
     /** Changes everything but the ID and kind of record; a stale version means someone else changed it first. */
@@ -92,11 +115,15 @@ public class TransactionService {
     Saved update(UUID userId, UUID id, long version, Details details) {
         var transaction = load(userId, id);
         if (transaction.getVersion() != version) throw new ApiException(ApiProblem.CONFLICT);
+        if (transaction.getType().equals("transfer") != details.type().equals("transfer")) {
+            throw new FieldProblem("type", "A transfer stays a transfer. Delete it and record it again instead.");
+        }
         var clean = check(userId, details);
         transaction.apply(clean, clock.instant());
         transactions.saveAndFlush(transaction);
-        var reopened = accounts.replaceEntries(userId, id, clean.localDate(), lines(clean));
-        return new Saved(transaction, clean.accountId(), reopened, false);
+        var lines = lines(clean);
+        var reopened = accounts.replaceEntries(userId, id, clean.localDate(), lines);
+        return new Saved(transaction, lines, reopened, false);
     }
 
     record DayTotal(LocalDate date, BigDecimal spending, BigDecimal income) {}
@@ -112,8 +139,9 @@ public class TransactionService {
         var slice = transactions.findByUserIdAndDeletedAtIsNullOrderByLocalDateDescOccurredAtDescIdDesc(userId,
                 PageRequest.of(page, size));
         var rows = slice.getContent();
-        var accountOf = accounts.accountsOfEntries(rows.stream().map(Transaction::getId).toList());
-        var items = rows.stream().map(t -> new Saved(t, accountOf.get(t.getId()), List.of(), false)).toList();
+        var linesOf = accounts.entriesOf(rows.stream().map(Transaction::getId).toList());
+        var items = rows.stream()
+                .map(t -> new Saved(t, linesOf.getOrDefault(t.getId(), List.of()), List.of(), false)).toList();
 
         var dates = new LinkedHashSet<LocalDate>();
         rows.forEach(t -> dates.add(t.getLocalDate()));
@@ -156,14 +184,22 @@ public class TransactionService {
         return transaction;
     }
 
-    private UUID accountOf(Transaction transaction) {
-        return accounts.accountOfEntry(transaction.getId());
+    private Saved withEntries(Transaction transaction) {
+        var lines = accounts.entriesOf(List.of(transaction.getId())).getOrDefault(transaction.getId(), List.of());
+        return new Saved(transaction, lines, List.of(), false);
     }
 
-    /** An expense takes money out of its account, income puts it in. */
+    /**
+     * An expense takes money out of its account and income puts it in. A transfer does both, so
+     * its two entries add up to zero and the total balance never moves.
+     */
     private static List<EntryLine> lines(Details d) {
-        var signed = d.type().equals("expense") ? d.amount().negate() : d.amount();
-        return List.of(new EntryLine(d.accountId(), signed));
+        return switch (d.type()) {
+            case "expense" -> List.of(new EntryLine(d.accountId(), d.amount().negate()));
+            case "income" -> List.of(new EntryLine(d.accountId(), d.amount()));
+            default -> List.of(new EntryLine(d.fromAccountId(), d.amount().negate()),
+                    new EntryLine(d.toAccountId(), d.amount()));
+        };
     }
 
     private Details check(UUID userId, Details d) {
@@ -175,12 +211,31 @@ public class TransactionService {
         if (d.localDate().isAfter(LocalDate.now(clock.withZone(FURTHEST_AHEAD)))) {
             throw new FieldProblem("localDate", "The date can't be in the future.");
         }
-        categories.requireUsable(userId, d.categoryId(), d.type());
-        accounts.requireUsable(userId, d.accountId(), "accountId");
+        if (d.type().equals("transfer")) {
+            if (d.categoryId() != null) throw new FieldProblem("categoryId", "A transfer has no category.");
+            required(d.fromAccountId(), "fromAccountId");
+            required(d.toAccountId(), "toAccountId");
+            accounts.requireUsable(userId, d.fromAccountId(), "fromAccountId");
+            accounts.requireUsable(userId, d.toAccountId(), "toAccountId");
+            if (d.fromAccountId().equals(d.toAccountId())) {
+                throw new FieldProblem("toAccountId", "Choose two different accounts.");
+            }
+        } else {
+            if (d.categoryId() == null) throw new FieldProblem("categoryId", "Choose a category.");
+            required(d.accountId(), "accountId");
+            categories.requireUsable(userId, d.categoryId(), d.type());
+            accounts.requireUsable(userId, d.accountId(), "accountId");
+        }
+        var transfer = d.type().equals("transfer");
         // Validation already allows at most 2 decimal places, so this never rounds.
-        return new Details(d.type(), d.amount().setScale(2, RoundingMode.UNNECESSARY), d.categoryId(), d.accountId(),
+        return new Details(d.type(), d.amount().setScale(2, RoundingMode.UNNECESSARY), d.categoryId(),
+                transfer ? null : d.accountId(), transfer ? d.fromAccountId() : null, transfer ? d.toAccountId() : null,
                 d.occurredAt(), d.localDate(), d.timeZone(), blankToNull(d.merchant()), blankToNull(d.description()),
                 blankToNull(d.paymentMethod()), blankToNull(d.notes()));
+    }
+
+    private static void required(UUID accountId, String field) {
+        if (accountId == null) throw new FieldProblem(field, "Choose an account.");
     }
 
     private static String blankToNull(String text) {
