@@ -17,12 +17,16 @@ export const CARD_BILL_NOTE = 'Records a payment you’ve made. Your card purcha
 export const SAME_ACCOUNT = 'Choose two different accounts.';
 
 /**
- * Starting accounts: From is the first open account that isn't a credit card (or the card being
- * paid), To is the card being paid or else the first other open account (6b plan ruling).
+ * Starting accounts: From is the open account with the most money that isn't a credit card (or
+ * the card being paid), To is the card being paid or else the first other open account.
  */
 export function defaultAccounts(accounts, to) {
   const open = (accounts ?? []).filter((a) => !a.archived);
-  const from = open.find((a) => a.type !== 'credit_card' && a.id !== to) ?? open.find((a) => a.id !== to);
+  const richest = (list) => [...list].sort((a, b) => {
+    const diff = toPaise(b.balance) - toPaise(a.balance);
+    return diff > 0n ? 1 : diff < 0n ? -1 : 0;
+  })[0];
+  const from = richest(open.filter((a) => a.type !== 'credit_card' && a.id !== to)) ?? open.find((a) => a.id !== to);
   const toId = to && open.some((a) => a.id === to) ? to : open.find((a) => a.id !== from?.id)?.id;
   return { fromAccountId: from?.id ?? null, toAccountId: toId ?? null };
 }
@@ -59,10 +63,15 @@ export function TransferFields({ values, onChange, accounts, errors = {}, saved 
   const rows = balancesAfter(accounts, values, saved);
   return (
     <>
-      <PickerField label="From" options={accountOptions(accounts, values.fromAccountId)} value={values.fromAccountId}
-        error={errors.fromAccountId} onChange={(fromAccountId) => onChange({ ...values, fromAccountId })} />
-      <PickerField label="To" options={accountOptions(accounts, values.toAccountId)} value={values.toAccountId}
-        error={errors.toAccountId} onChange={(toAccountId) => onChange({ ...values, toAccountId })} />
+      {/* PickerField grows to fill a row (it's made for pairs), so each sits in a row of its own. */}
+      <View style={{ flexDirection: 'row' }}>
+        <PickerField label="From" options={accountOptions(accounts, values.fromAccountId)} value={values.fromAccountId}
+          error={errors.fromAccountId} onChange={(fromAccountId) => onChange({ ...values, fromAccountId })} />
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        <PickerField label="To" options={accountOptions(accounts, values.toAccountId)} value={values.toAccountId}
+          error={errors.toAccountId} onChange={(toAccountId) => onChange({ ...values, toAccountId })} />
+      </View>
       <WhenField value={values.when} onChange={(when) => onChange({ ...values, when })} />
       {rows.length ? (
         <View style={{ gap: theme.space.sm }}>

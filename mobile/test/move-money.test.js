@@ -67,6 +67,13 @@ describe('moving money', () => {
     expect(await screen.findByText('Moved')).toBeTruthy();
   });
 
+  it('starts from the account with the most money, even when Cash is listed first', async () => {
+    await open('/move-money', { accounts: [CASH, CARD, SAVINGS] });
+    await screen.findByLabelText('Amount');
+    expect(screen.getByRole('button', { name: /^From, Savings account/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^To, Cash/ })).toBeTruthy();
+  });
+
   it('starts a card bill with the card already chosen', async () => {
     await open('/move-money?to=card1&bill=1');
     expect(await screen.findByRole('header', { name: 'Pay card bill' })).toBeTruthy();

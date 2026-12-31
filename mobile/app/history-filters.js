@@ -120,8 +120,10 @@ export default function HistoryFilters() {
         <ManyPickerField label="Category" options={categoryOptions} values={draft.categoryIds}
           onChange={(categoryIds) => set({ categoryIds })} />
       )}
-      <PickerField label="Account" options={accountOptions} value={draft.accountId ?? ALL_ACCOUNTS}
-        onChange={(id) => set({ accountId: id === ALL_ACCOUNTS ? null : id })} />
+      <View style={{ flexDirection: 'row' }}>
+        <PickerField label="Account" options={accountOptions} value={draft.accountId ?? ALL_ACCOUNTS}
+          onChange={(id) => set({ accountId: id === ALL_ACCOUNTS ? null : id })} />
+      </View>
       <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
         <View style={{ flex: 1 }}>
           <TextField label="Amount from" placeholder="₹0" keyboardType="decimal-pad" value={draft.amountFrom}
@@ -132,7 +134,9 @@ export default function HistoryFilters() {
             error={amountError(draft.amountTo)} onChangeText={(amountTo) => set({ amountTo })} />
         </View>
       </View>
-      <PickerField label="Sort by" options={SORTS} value={draft.sort} onChange={(sort) => set({ sort })} />
+      <View style={{ flexDirection: 'row' }}>
+        <PickerField label="Sort by" options={SORTS} value={draft.sort} onChange={(sort) => set({ sort })} />
+      </View>
       <Bottom>
         <Button label={resultsLabel(count.data)} onPress={apply} disabled={count.data === 0} />
       </Bottom>

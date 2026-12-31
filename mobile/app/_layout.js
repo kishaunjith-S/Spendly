@@ -62,6 +62,9 @@ export default function RootLayout() {
           <Stack.Screen name="transaction/[id]" />
           <Stack.Screen name="move-money" />
           <Stack.Screen name="history-filters" />
+          <Stack.Screen name="categories" />
+          <Stack.Screen name="category-new" />
+          <Stack.Screen name="category/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={settingUp} redirectTo={home}>
           <Stack.Screen name="starting-balances" />
