@@ -30,6 +30,34 @@ public class Category {
 
     protected Category() {} // for JPA
 
+    /** One the person made themselves: never a fallback. */
+    Category(UUID userId, String kind, String name, String icon, String colour, int position, Instant now) {
+        this.id = UUID.randomUUID();
+        this.userId = userId;
+        this.kind = kind;
+        this.position = position;
+        this.createdAt = now;
+        change(name, icon, colour, now);
+    }
+
+    /** Kind never changes: past transactions depend on it. */
+    void change(String name, String icon, String colour, Instant now) {
+        this.name = name;
+        this.icon = icon;
+        this.colour = colour;
+        this.updatedAt = now;
+    }
+
+    void archive(Instant now) {
+        this.archivedAt = now;
+        this.updatedAt = now;
+    }
+
+    void restore(Instant now) {
+        this.archivedAt = null;
+        this.updatedAt = now;
+    }
+
     public UUID getId() { return id; }
     UUID getUserId() { return userId; }
     public String getKind() { return kind; }

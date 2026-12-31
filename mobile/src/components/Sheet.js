@@ -7,7 +7,7 @@ import { Button } from './Button';
 import { Icon } from './Icon';
 import { IconTile } from './ListRow';
 
-function Sheet({ visible, title, onClose, children }) {
+export function Sheet({ visible, title, onClose, children }) {
   const theme = useTheme();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>

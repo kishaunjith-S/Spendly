@@ -132,3 +132,37 @@ describe('health check', () => {
     await expect(fetchHealth(createClient('http://x', { adapter }))).rejects.toMatchObject({ kind: 'network' });
   });
 });
+
+describe('History filters as request parameters', () => {
+  // Imported here so a missing module fails only these tests.
+  const { NO_FILTERS, activeCount, filterParams } = require('../src/transactions/filters');
+
+  it('sends only the sort when nothing is chosen', () => {
+    expect(filterParams(NO_FILTERS, '2026-12-31')).toEqual({ sort: 'newest' });
+  });
+
+  it('turns this month and last month into dates', () => {
+    expect(filterParams({ ...NO_FILTERS, dates: 'thisMonth' }, '2026-12-31'))
+      .toMatchObject({ from: '2026-12-01', to: '2026-12-31' });
+    expect(filterParams({ ...NO_FILTERS, dates: 'lastMonth' }, '2026-12-31'))
+      .toMatchObject({ from: '2026-11-01', to: '2026-11-30' });
+    expect(filterParams({ ...NO_FILTERS, dates: 'lastMonth' }, '2027-01-15'))
+      .toMatchObject({ from: '2026-12-01', to: '2026-12-31' });
+    expect(filterParams({ ...NO_FILTERS, dates: 'lastMonth' }, '2028-03-02'))
+      .toMatchObject({ from: '2028-02-01', to: '2028-02-29' });
+  });
+
+  it('sends the rest by the server’s names, amounts as text', () => {
+    expect(filterParams({ ...NO_FILTERS, search: '  café ', type: 'transfers', categoryIds: ['food', 'rent'],
+      accountId: 'cash1', amountFrom: '₹1,000', amountTo: '2500.5', sort: 'largest', dates: 'custom',
+      from: '2026-12-01', to: null }, '2026-12-31')).toEqual({ search: 'café', type: 'transfer',
+      categoryId: ['food', 'rent'], accountId: 'cash1', amountFrom: '1000.00', amountTo: '2500.50', sort: 'largest',
+      from: '2026-12-01' });
+  });
+
+  it('counts the chosen filters, not the search or sort', () => {
+    expect(activeCount(NO_FILTERS)).toBe(0);
+    expect(activeCount({ ...NO_FILTERS, search: 'x', sort: 'oldest', dates: 'thisMonth', type: 'income',
+      categoryIds: ['a', 'b'], amountFrom: '10' })).toBe(4);
+  });
+});

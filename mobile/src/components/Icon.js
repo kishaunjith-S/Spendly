@@ -28,6 +28,13 @@ const SHAPES = {
   clock: [['circle', 12, 12, 8], ['path', 'M12 8v4l3 2']],
   check: [['path', 'M5 12l5 5 9-10']],
   search: [['circle', 11, 11, 6], ['path', 'M16 16l4 4']],
+  // Four more for people's own categories, drawn the same way.
+  coffee: [['path', 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3']],
+  pets: [['circle', 8, 7, 1.5], ['circle', 16, 7, 1.5], ['circle', 4.5, 12, 1.5], ['circle', 19.5, 12, 1.5],
+    ['path', 'M12 11c-3 0-5 3-5 5.5 0 1.5 1.5 2.2 2.6 1.6.9-.5 1.6-.7 2.4-.7s1.5.2 2.4.7c1.1.6 2.6-.1 2.6-1.6 0-2.5-2-5.5-5-5.5z']],
+  phone: [['path', 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z']],
+  fitness: [['path', 'M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12']],
+  transfer: [['path', 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4']],
   // Category icons. fuel and bills come from the mockups; the rest are drawn in the same style.
   fuel: [['path', 'M5 20V5h9v15M4 20h11M5 11h9M14 9l4 3v5a1.5 1.5 0 0 0 3 0v-7']],
   bills: [['path', 'M13 3L6 13h5l-1 8 8-11h-6z']],

@@ -18,6 +18,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.util.MultiValueMap;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,11 +45,14 @@ class TransactionController {
     /** The body of a create (needs id) and of an edit (needs version). */
     record TransactionRequest(
             UUID id,
-            @NotNull @Pattern(regexp = "expense|income", message = "Choose expense or income.") String type,
+            @NotNull @Pattern(regexp = "expense|income|transfer", message = "Choose expense, income or transfer.")
+            String type,
             @NotNull @DecimalMin(value = "0.01", message = "Enter an amount above zero.")
             @Digits(integer = 9, fraction = 2, message = "Use an amount such as 1250.50.") BigDecimal amount,
-            @NotNull UUID categoryId,
-            @NotNull UUID accountId,
+            UUID categoryId,
+            UUID accountId,
+            UUID fromAccountId,
+            UUID toAccountId,
             @NotNull Instant occurredAt,
             @NotNull LocalDate localDate,
             @NotBlank @Size(max = 64) String timeZone,
@@ -59,13 +63,13 @@ class TransactionController {
             Long version) {
 
         TransactionService.Details details() {
-            return new TransactionService.Details(type, amount, categoryId, accountId, occurredAt, localDate, timeZone,
-                    merchant, description, paymentMethod, notes);
+            return new TransactionService.Details(type, amount, categoryId, accountId, fromAccountId, toAccountId,
+                    occurredAt, localDate, timeZone, merchant, description, paymentMethod, notes);
         }
     }
 
     record TransactionView(String id, String type, BigDecimal amount, String categoryId, String accountId,
-            Instant occurredAt, LocalDate localDate, String timeZone, String merchant, String description,
+            String fromAccountId, String toAccountId, Instant occurredAt, LocalDate localDate, String timeZone, String merchant, String description,
             String paymentMethod, String notes, long version, List<Reopened> reopenedAccounts) {}
 
     record Deleted(List<Reopened> reopenedAccounts) {}
@@ -87,9 +91,14 @@ class TransactionController {
         var t = saved.transaction();
         return new TransactionView(t.getId().toString(), t.getType(), t.getAmount(),
                 t.getCategoryId() == null ? null : t.getCategoryId().toString(),
-                saved.accountId() == null ? null : saved.accountId().toString(), t.getOccurredAt(), t.getLocalDate(),
+                text(saved.accountId()), text(saved.fromAccountId()), text(saved.toAccountId()), t.getOccurredAt(),
+                t.getLocalDate(),
                 t.getTimeZone(), t.getMerchant(), t.getDescription(), t.getPaymentMethod(), t.getNotes(),
                 t.getVersion(), saved.reopened());
+    }
+
+    private static String text(UUID id) {
+        return id == null ? null : id.toString();
     }
 
     /** A malformed ID is just another transaction that doesn't exist. */
@@ -117,14 +126,23 @@ class TransactionController {
         return ResponseEntity.status(saved.created() ? HttpStatus.CREATED : HttpStatus.OK).body(view(saved));
     }
 
+    record Count(long count) {}
+
+    /** History: search, filters and sort come as query parameters (see TransactionQuery). */
     @GetMapping
     PageView page(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
+            @RequestParam(defaultValue = "50") int size, @RequestParam MultiValueMap<String, String> params) {
+        var query = TransactionQuery.of(params);
         var safePage = Math.max(page, 0);
         var safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
-        var result = transactions.page(users.current(jwt).getId(), safePage, safeSize);
+        var result = transactions.page(users.current(jwt).getId(), query, safePage, safeSize);
         return new PageView(result.items().stream().map(TransactionController::view).toList(), safePage, safeSize,
                 result.hasMore(), result.dayTotals());
+    }
+
+    @GetMapping("/count")
+    Count count(@AuthenticationPrincipal Jwt jwt, @RequestParam MultiValueMap<String, String> params) {
+        return new Count(transactions.count(users.current(jwt).getId(), TransactionQuery.of(params)));
     }
 
     @PutMapping("/{id}")

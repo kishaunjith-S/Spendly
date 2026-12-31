@@ -1,6 +1,6 @@
 import { formatRupees } from '@spendly/design';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -73,6 +73,9 @@ function EditForm({ account }) {
       {problem ? <Notice tone="alert" {...problem} /> : null}
       <AccountFields onDone={save} form={form} latestDate={todayIn(user?.timeZone)} lockType={account.defaultCash} />
       <Button label={form.busy ? 'Saving…' : 'Save changes'} onPress={save} busy={form.busy} />
+      {account.type === 'credit_card' && !account.archived ? (
+        <Button tone="quiet" label="Pay card bill" onPress={() => router.push(`/move-money?to=${account.id}&bill=1`)} />
+      ) : null}
       <Bottom>
         {account.archived ? (
           <Button tone="quiet" label="Restore account" onPress={archiveOrRestore} />

@@ -1,12 +1,12 @@
 # Spendly progress
 
-Last updated: 30 December 2026
+Last updated: 31 December 2026
 
 | | |
 |---|---|
 | Current phase | 6. Recording money |
-| Status | Phase 5 merged ([pull request 5](https://github.com/kishaunjith-S/Spendly/pull/5)). Phase 6 [design](superpowers/specs/2026-12-30-phase-6-transactions-design.md) approved on 30 December 2026. Part 6a (categories, quick add, History, edit and delete) built on branch `phase-6a-transactions`; whole-branch review next |
-| Next task | Review 6a, then the owner checks it on the phone, then the 6a pull request. 6b (transfers, search, filters, category management) only after the owner approves |
+| Status | Phase 6 [design](superpowers/specs/2026-12-30-phase-6-transactions-design.md) approved on 30 December 2026. 6a merged ([pull request 6](https://github.com/kishaunjith-S/Spendly/pull/6)). 6b (transfers, search, filters and sorting, categories) built on branch `phase-6b-transactions` from its [plan](superpowers/plans/2026-12-31-phase-6b-transactions.md); whole-branch review next |
+| Next task | Review 6b, then the owner checks it on the phone, then the 6b pull request. 6c (saving while offline) only after the owner approves |
 
 ## Completed
 
@@ -154,7 +154,7 @@ Errors are `application/problem+json` with `code`, `title`, `status`, `detail`, 
   - Ruled out as not free: Fly.io, Railway (after its trial), DigitalOcean, and Koyeb (reports say its free plan closed to new users).
   - The front-runners are Cloud Run or Render with Neon. Free plans usually lack the daily backups Phase 8 needs, so that phase must check this again.
 
-## Phase 6a so far (categories, quick add, History, edit and delete)
+## Phase 6a (categories, quick add, History, edit and delete)
 
 From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-design.md) and [plan](superpowers/plans/2026-12-30-phase-6a-transactions.md):
 
@@ -169,9 +169,18 @@ From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-des
 - 121 backend tests, 140 app tests and 42 design tests; Expo's 20 checks pass.
 - Trying again after quick add got no answer reuses the same ID, so a slow connection can't record an expense twice. A double tap saves once, and a failed Undo says so.
 
+## Phase 6b so far (transfers, search, filters and sorting, categories)
+
+- Move money between your own accounts, and Pay card bill from a credit card's screen. Each shows both balances before and after, and neither ever counts as spending or income. A transfer is one transaction with two entries that add up to zero.
+- Transfers show in History as "Savings → Cash", and can be edited or deleted like anything else. A transfer stays a transfer.
+- History has a search box (merchant, description, notes, or an exact amount such as ₹1,250.50) and a Filters screen: dates, type, categories, account, amount range and sort. The button says how many results to expect. Sorted by amount, History is one flat list with dates on the rows.
+- When nothing matches, History says so and offers "Search all dates" or "Clear filters".
+- Categories, from Settings: add your own with 24 ready-made icons and 6 colours, rename, change the icon or colour, archive and restore. Past expenses keep an archived category. The two Other categories can't be archived.
+- 152 backend tests, 184 app tests and 42 design tests; Expo's 20 checks pass.
+
 ## Technical debt and bugs
 
-- Transfers, search, filters and managing categories come in 6b, and saving while offline comes in 6c. Until 6c, quick add needs a connection.
+- Saving while offline comes in 6c. Until then, quick add and Move money need a connection.
 - Rate limits are counted in memory, so they reset when the backend restarts and won't be shared if a second server is ever added.
 - Local email goes to Mailpit only. A real email service has to be chosen with hosting, by Phase 8.
 - The app still uses Expo's template icon and splash images. A Spendly icon comes with the development build.

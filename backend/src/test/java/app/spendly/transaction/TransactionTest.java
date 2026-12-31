@@ -144,7 +144,7 @@ class TransactionTest extends TransactionTestSupport {
         expectField(json(id(), "expense", "10", food, accountId(other, "cash"), today(), ""), person, "accountId");
         expectField(json(id(), "expense", "10", categoryId(other, "Food", "expense"), cash, today(), ""), person,
                 "categoryId");
-        expectField(json(id(), "transfer", "10", food, cash, today(), ""), person, "type");
+        expectField(json(id(), "transfer", "10", food, cash, today(), ""), person, "categoryId");
         expectField(json(id(), "expense", "10", food, cash, today(), "").replace("Asia/Kolkata", "Mars/Base"), person,
                 "timeZone");
         expectField(json(id(), "expense", "10", food, cash, today(), ",\"paymentMethod\":\"cheque\""), person,

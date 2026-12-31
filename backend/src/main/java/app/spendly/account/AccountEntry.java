@@ -34,4 +34,5 @@ class AccountEntry {
 
     UUID getAccountId() { return accountId; }
     UUID getTransactionId() { return transactionId; }
+    BigDecimal getAmount() { return amount; }
 }

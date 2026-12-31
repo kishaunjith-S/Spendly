@@ -1,4 +1,5 @@
-// One income or expense: change any of it, or delete it (the "Edit expense" mockup).
+// One income, expense or transfer: change any of it, or delete it (the "Edit expense" mockup;
+// a transfer uses the Move money form).
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ import { useToast } from '../../src/components/Toast';
 import { amountForField, readAmount } from '../../src/money/amountInput';
 import { deviceTimeZone, todayIn } from '../../src/money/dates';
 import { QuickDetails } from '../../src/transactions/QuickDetails';
+import { SAME_ACCOUNT, TransferFields } from '../../src/transactions/TransferForm';
 
 const KINDS = [{ id: 'expense', label: 'Expense' }, { id: 'income', label: 'Income' }];
 const OFFLINE = 'You’re offline. Changes to saved entries need a connection.';
@@ -30,6 +32,7 @@ const NEED_AMOUNT = 'Enter an amount above zero.';
 function formOf(t) {
   return {
     kind: t.type, amount: amountForField(t.amount), categoryId: t.categoryId, accountId: t.accountId,
+    fromAccountId: t.fromAccountId, toAccountId: t.toAccountId,
     merchant: t.merchant ?? '', description: t.description ?? '', paymentMethod: t.paymentMethod, notes: t.notes ?? '',
     when: new Date(t.occurredAt), localDate: t.localDate, timeZone: t.timeZone, version: t.version,
   };
@@ -45,7 +48,8 @@ export default function EditTransaction() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const transaction = useTransaction(id);
-  const categories = useCategories();
+  // Archived too, so an entry in an archived category still shows it in the picker.
+  const categories = useCategories({ includeArchived: true });
   const accounts = useAccounts({ includeArchived: true });
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});
@@ -77,7 +81,8 @@ export default function EditTransaction() {
     );
   }
 
-  const noun = form.kind === 'income' ? 'income' : 'expense';
+  const transfer = form.kind === 'transfer';
+  const noun = transfer ? 'transfer' : form.kind;
   const account = accounts.data?.accounts.find((a) => a.id === form.accountId);
   const beforeStart = account && form.localDate < account.openingDate;
 
@@ -99,12 +104,15 @@ export default function EditTransaction() {
   async function save() {
     const { amount } = readAmount(form.amount);
     if (!amount || amount === '0.00') return setErrors({ amount: NEED_AMOUNT });
+    if (transfer && form.fromAccountId === form.toAccountId) return setErrors({ toAccountId: SAME_ACCOUNT });
     setErrors({});
     setNotice(null);
     setBusy(true);
     try {
       const saved = await transactionsApi.update(id, {
-        type: form.kind, amount, categoryId: form.categoryId, accountId: form.accountId,
+        type: form.kind, amount,
+        ...(transfer ? { fromAccountId: form.fromAccountId, toAccountId: form.toAccountId }
+          : { categoryId: form.categoryId, accountId: form.accountId }),
         occurredAt: form.when.toISOString(), localDate: form.localDate, timeZone: form.timeZone,
         merchant: form.merchant.trim() || null, description: form.description.trim() || null,
         paymentMethod: form.paymentMethod, notes: form.notes.trim() || null, version: form.version,
@@ -151,17 +159,21 @@ export default function EditTransaction() {
     <Screen back backTo="/history">
       <Heading>{`Edit ${noun}`}</Heading>
       {notice ? <Notice tone="alert" title={notice} /> : null}
-      <Choices label="Type" options={KINDS} value={form.kind} onChange={switchKind} />
+      {transfer ? null : <Choices label="Type" options={KINDS} value={form.kind} onChange={switchKind} />}
       <TextField label="Amount" value={form.amount} keyboardType="decimal-pad" error={errors.amount}
         onChangeText={(amount) => setForm((f) => ({ ...f, amount }))} />
-      <QuickDetails kind={form.kind} values={form} onChange={change} categories={categories.data}
-        accounts={accounts.data?.accounts} errors={errors} />
+      {transfer ? (
+        <TransferFields values={form} onChange={change} accounts={accounts.data?.accounts} errors={errors} saved={loaded} />
+      ) : (
+        <QuickDetails kind={form.kind} values={form} onChange={change} categories={categories.data}
+          accounts={accounts.data?.accounts} errors={errors} />
+      )}
       {beforeStart ? <Notice title={BEFORE_START} /> : null}
       <Bottom>
         <Button label="Save changes" onPress={() => { save(); }} busy={busy} />
         <Button tone="danger" label={`Delete ${noun}`} onPress={() => setConfirming(true)} disabled={busy} />
       </Bottom>
-      <ConfirmSheet visible={confirming} title={`Delete this ${noun}?`} body="It comes off your balance and History."
+      <ConfirmSheet visible={confirming} title={`Delete this ${noun}?`} body={transfer ? 'Both balances go back to how they were.' : 'It comes off your balance and History.'}
         confirmLabel="Delete" busy={busy} onCancel={() => setConfirming(false)} onConfirm={() => { remove(); }} />
     </Screen>
   );

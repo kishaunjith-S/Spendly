@@ -35,6 +35,7 @@ export default function Settings() {
 
       <List>
         <ListRow title="Accounts" value={openCount === undefined ? null : String(openCount)} onPress={() => router.push('/accounts')} />
+        <ListRow title="Categories" onPress={() => router.push('/categories')} />
         {user ? <ListRow title="Time zone" value={timeZoneLabel(user.timeZone)} onPress={() => router.push('/edit-profile')} /> : null}
         <ListRow title="Theme" value="Device" arrow={false} label="Theme: follows your phone" />
       </List>

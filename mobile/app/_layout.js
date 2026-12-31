@@ -9,15 +9,21 @@ import { useEffect, useState } from 'react';
 
 import { session } from '../src/auth/session';
 import { ToastProvider } from '../src/components/Toast';
+import { HistoryFiltersProvider } from '../src/transactions/filters';
 import { useSession } from '../src/auth/useSession';
 import { useTheme } from '../src/theme/useTheme';
 
 SplashScreen.preventAutoHideAsync();
 
+const refused = (error) => error?.response?.status >= 400 && error.response.status < 500;
+
 export default function RootLayout() {
   const theme = useTheme();
   const { status, needsSetup } = useSession();
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(() => new QueryClient({
+    // A refusal (4xx) comes back the same however often it's asked, so show it at once.
+    defaultOptions: { queries: { retry: (failures, error) => !refused(error) && failures < 3 } },
+  }));
   const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold });
   const ready = (fontsLoaded || fontError) && status !== 'loading'; // if fonts fail, carry on with the system font
 
@@ -42,6 +48,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
+      <HistoryFiltersProvider resetKey={status}>
       <StatusBar style={theme.name === 'dark' ? 'light' : 'dark'} />
       <Stack
         // No bar across the top: as in the mockups, each screen draws its own back chevron and title.
@@ -58,6 +65,11 @@ export default function RootLayout() {
           <Stack.Screen name="account-new" />
           <Stack.Screen name="account/[id]" />
           <Stack.Screen name="transaction/[id]" />
+          <Stack.Screen name="move-money" />
+          <Stack.Screen name="history-filters" />
+          <Stack.Screen name="categories" />
+          <Stack.Screen name="category-new" />
+          <Stack.Screen name="category/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={settingUp} redirectTo={home}>
           <Stack.Screen name="starting-balances" />
@@ -70,6 +82,7 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)/reset-password" />
         </Stack.Protected>
       </Stack>
+      </HistoryFiltersProvider>
       </ToastProvider>
     </QueryClientProvider>
   );
