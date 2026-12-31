@@ -5,7 +5,10 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -24,16 +27,31 @@ public class AccountService {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
     private final AccountRepository accounts;
+    private final EntryRepository entries;
     private final Clock clock;
 
-    AccountService(AccountRepository accounts, Clock clock) {
+    AccountService(AccountRepository accounts, EntryRepository entries, Clock clock) {
         this.accounts = accounts;
+        this.entries = entries;
         this.clock = clock;
     }
 
     record Details(String name, String type, BigDecimal openingBalance, LocalDate openingDate) {}
 
-    record Totals(List<Account> accounts, BigDecimal total, BigDecimal cardDues) {}
+    /** One signed amount a transaction puts on one account. */
+    public record EntryLine(UUID accountId, BigDecimal amount) {}
+
+    /** An archived account that a change brought back, so the app can say so. */
+    public record Reopened(String id, String name) {}
+
+    private static final String RESTORED = " (restored)";
+
+    /** The listed accounts, with every balance worked out in one query. */
+    record Totals(List<Account> accounts, Map<UUID, BigDecimal> balances, BigDecimal total, BigDecimal cardDues) {
+        BigDecimal balanceOf(Account account) {
+            return balances.get(account.getId());
+        }
+    }
 
     /** Called once, when someone registers: Cash at ₹0 from today in their time zone. */
     @Transactional
@@ -44,11 +62,15 @@ public class AccountService {
     @Transactional(readOnly = true)
     Totals list(UUID userId, boolean includeArchived) {
         var all = accounts.findByUserIdOrderByCreatedAtAsc(userId);
+        var sums = new HashMap<UUID, BigDecimal>();
+        for (var row : entries.sumsFor(userId)) sums.put((UUID) row[0], (BigDecimal) row[1]);
+        var balances = new HashMap<UUID, BigDecimal>();
+        for (var a : all) balances.put(a.getId(), a.getOpeningBalance().add(sums.getOrDefault(a.getId(), ZERO)));
         var open = all.stream().filter(a -> !a.isArchived()).toList();
-        var total = open.stream().map(this::balanceOf).reduce(ZERO, BigDecimal::add);
-        var cardDues = open.stream().filter(a -> a.getType().equals("credit_card")).map(this::balanceOf)
+        var total = open.stream().map(a -> balances.get(a.getId())).reduce(ZERO, BigDecimal::add);
+        var cardDues = open.stream().filter(a -> a.getType().equals("credit_card")).map(a -> balances.get(a.getId()))
                 .reduce(ZERO, BigDecimal::add);
-        return new Totals(includeArchived ? all : open, total, cardDues);
+        return new Totals(includeArchived ? all : open, balances, total, cardDues);
     }
 
     @Transactional(readOnly = true)
@@ -72,6 +94,9 @@ public class AccountService {
         }
         var clean = check(userId, zone, details, accountId);
         account.change(clean.name(), clean.type(), clean.openingBalance(), clean.openingDate(), clock.instant());
+        // Money rule 7: an archived account whose balance an edit makes non-zero comes back, so no
+        // money is missing from the total.
+        if (account.isArchived() && balanceOf(account).signum() != 0) reopen(account);
         return account;
     }
 
@@ -94,13 +119,76 @@ public class AccountService {
         return account;
     }
 
-    /** Opening balance plus entries from the opening date. Phase 5 has no entries yet. */
-    BigDecimal balanceOf(Account account) {
-        return account.getOpeningBalance();
+    /** Refuses an account that doesn't exist or isn't this person's. Archived ones are allowed. */
+    @Transactional(readOnly = true)
+    public void requireUsable(UUID userId, UUID accountId, String field) {
+        if (accounts.findByIdAndUserId(accountId, userId).isEmpty()) {
+            throw new FieldProblem(field, "Choose one of your accounts.");
+        }
     }
 
-    boolean canArchive(Account account) {
-        return !account.isDefaultCash() && balanceOf(account).signum() == 0;
+    /**
+     * Replaces a transaction's entries in the caller's database transaction. Then every archived
+     * account it touched, before or after, reopens if its balance is no longer zero, so money never
+     * disappears from the total. An empty list removes the entries, as a delete does.
+     */
+    @Transactional
+    public List<Reopened> replaceEntries(UUID userId, UUID transactionId, LocalDate localDate, List<EntryLine> lines) {
+        var touched = new LinkedHashSet<UUID>();
+        for (var old : entries.findByTransactionId(transactionId)) touched.add(old.getAccountId());
+        entries.deleteByTransaction(transactionId);
+        for (var line : lines) {
+            requireUsable(userId, line.accountId(), "accountId");
+            entries.save(new AccountEntry(userId, transactionId, line.accountId(), line.amount(), localDate));
+            touched.add(line.accountId());
+        }
+        entries.flush();
+        var reopened = new java.util.ArrayList<Reopened>();
+        for (var accountId : touched) {
+            var account = get(userId, accountId);
+            if (account.isArchived() && balanceOf(account).signum() != 0) {
+                reopen(account);
+                reopened.add(new Reopened(account.getId().toString(), account.getName()));
+            }
+        }
+        return reopened;
+    }
+
+    /** The account an income or expense was recorded against, or null once its entries are gone. */
+    @Transactional(readOnly = true)
+    public UUID accountOfEntry(UUID transactionId) {
+        var found = entries.findByTransactionId(transactionId);
+        return found.isEmpty() ? null : found.getFirst().getAccountId();
+    }
+
+    /** The account of each transaction's first entry, in one query: for listing many at once. */
+    @Transactional(readOnly = true)
+    public Map<UUID, UUID> accountsOfEntries(java.util.Collection<UUID> transactionIds) {
+        var result = new HashMap<UUID, UUID>();
+        if (transactionIds.isEmpty()) return result;
+        for (var entry : entries.findByTransactionIdIn(transactionIds)) {
+            result.putIfAbsent(entry.getTransactionId(), entry.getAccountId());
+        }
+        return result;
+    }
+
+    private void reopen(Account account) {
+        if (accounts.openNameTaken(account.getUserId(), account.getName(), account.getId())) {
+            var name = account.getName();
+            var room = 40 - RESTORED.length();
+            account.restoreAs((name.length() > room ? name.substring(0, room).trim() : name) + RESTORED, clock.instant());
+        } else {
+            account.restore(clock.instant());
+        }
+    }
+
+    /** Opening balance plus entries from the opening date onwards. Never stored (money rule 3). */
+    BigDecimal balanceOf(Account account) {
+        return account.getOpeningBalance().add(entries.sumFrom(account.getId(), account.getOpeningDate()));
+    }
+
+    static boolean canArchive(Account account, BigDecimal balance) {
+        return !account.isDefaultCash() && balance.signum() == 0;
     }
 
     private Details check(UUID userId, ZoneId zone, Details details, UUID exceptId) {

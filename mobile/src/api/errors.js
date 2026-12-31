@@ -42,3 +42,8 @@ export function toApiError(error) {
     fieldErrors,
   };
 }
+
+/** True when no answer came back at all, which usually means there's no connection. */
+export function isOffline(error) {
+  return toApiError(error).kind === 'network';
+}

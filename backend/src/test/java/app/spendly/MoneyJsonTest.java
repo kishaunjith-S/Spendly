@@ -40,4 +40,15 @@ class MoneyJsonTest extends ApiTestBase {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("\"amount\":\"250.00\"");
     }
+
+    @Test
+    void amountsSentAsNumbersAreRefused() throws Exception {
+        var response = send(HttpRequest.newBuilder(uri("/test/validate")).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"amount\":250.00,\"name\":\"Lunch\"}")));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        var problem = json.readTree(response.body());
+        assertThat(problem.path("code").asString()).isEqualTo("validation");
+        assertThat(problem.path("errors").get(0).path("field").asString()).isEqualTo("amount");
+    }
 }

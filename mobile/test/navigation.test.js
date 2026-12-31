@@ -16,12 +16,13 @@ it('opens on Home, visits every tab, and opens Settings from Home', async () => 
     ['History', '/history', 'Nothing here yet'],
     ['Budgets', '/budgets', 'Decide what’s enough'],
     ['Insights', '/insights', 'Insights need a little history'],
-    ['Add', '/add', 'Add an expense'],
+    ['Add', '/add', null], // no heading in the mockup: the amount box shows it's quick add
     ['Home', '/', 'Home'],
   ]) {
     await fireEvent.press(tabButton(tab));
     await waitFor(() => expect(screen).toHavePathname(path));
-    expect(screen.getByRole('header', { name: heading })).toBeTruthy();
+    if (heading) expect(await screen.findByRole('header', { name: heading })).toBeTruthy(); // some tabs load data first
+    else expect(await screen.findByLabelText('Amount')).toBeTruthy();
   }
 
   await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
