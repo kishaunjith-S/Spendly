@@ -95,6 +95,46 @@ describe('History', () => {
     expect(screen.getByText('₹2,000')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Savings to Cash, transfer, ₹2,000' })).toBeTruthy();
   });
+
+  it('keeps an archived category on its past rows', async () => {
+    await withHistory([page(0, [tx('t9', { categoryId: 'groceries' })], false, [{ date: TODAY, spending: '250.00', income: '0.00' }])]);
+    const get = http.get.getMockImplementation();
+    http.get.mockImplementation(async (url, config) => {
+      if (url !== '/api/v1/categories') return get(url, config);
+      const all = CATEGORIES.map((c) => (c.id === 'groceries' ? { ...c, archived: true } : c));
+      return { data: { categories: config?.params?.includeArchived ? all : all.filter((c) => !c.archived) } };
+    });
+    await renderRouter('./app', { initialUrl: '/history' });
+
+    expect(await screen.findByRole('button', { name: /^Groceries, Groceries, Cash, ₹250/ })).toBeTruthy();
+  });
+
+  it('keeps the search box and a way out when a search fails', async () => {
+    await withHistory([page(0, [LUNCH], false, [{ date: TODAY, spending: '250.00', income: '0.00' }])]);
+    const get = http.get.getMockImplementation();
+    http.get.mockImplementation(async (url, config) => {
+      if (url === '/api/v1/transactions' && config?.params?.search) {
+        throw { isAxiosError: true, response: { status: 400, headers: {}, data: { code: 'validation_failed',
+          title: 'Check the highlighted fields', detail: '', errors: [{ field: 'search', message: 'Keep a search under 100 characters.' }] } } };
+      }
+      return get(url, config);
+    });
+    await renderRouter('./app', { initialUrl: '/history' });
+    await screen.findByText('Corner Café');
+
+    await fireEvent.changeText(screen.getByLabelText('Search name, note or amount'), 'x');
+    expect(await screen.findByText('Check the highlighted fields', {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByLabelText('Search name, note or amount')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('Corner Café')).toBeTruthy();
+  });
+
+  it('limits a search to 100 characters', async () => {
+    await withHistory([page(0, [LUNCH], false, [{ date: TODAY, spending: '250.00', income: '0.00' }])]);
+    await renderRouter('./app', { initialUrl: '/history' });
+    await screen.findByText('Corner Café');
+    expect(screen.getByLabelText('Search name, note or amount').props.maxLength).toBe(100);
+  });
 });
 
 void CATEGORIES;

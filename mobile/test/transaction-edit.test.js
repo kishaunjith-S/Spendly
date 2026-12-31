@@ -1,7 +1,7 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { deviceTimeZone, todayIn } from '../src/money/dates';
-import { loggedIn } from './helpers';
+import { CATEGORIES, loggedIn } from './helpers';
 import http from './mockHttp';
 
 const CASH = { id: 'cash1', name: 'Cash', type: 'cash', currency: 'INR', openingBalance: '0.00', openingDate: '2026-01-01',
@@ -96,5 +96,21 @@ describe('editing a transaction', () => {
 
     expect(await screen.findByRole('header', { name: 'Edit income' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Delete income' })).toBeTruthy();
+  });
+
+  it('still shows a category that was archived', async () => {
+    await loggedIn();
+    const all = CATEGORIES.map((c) => (c.id === 'food' ? { ...c, archived: true } : c));
+    http.get.mockImplementation(async (url, config) => {
+      if (url === '/api/v1/me') return { data: { id: 'u1', name: 'Meera', email: 'meera@example.test', timeZone: 'Asia/Kolkata', emailVerified: true } };
+      if (url === '/api/v1/categories') return { data: { categories: config?.params?.includeArchived ? all : all.filter((c) => !c.archived) } };
+      if (url === '/api/v1/transactions/t1') return { data: LUNCH };
+      if (url === '/api/v1/accounts') return { data: { accounts: [CASH], total: '-250.00', cardDues: '0.00' } };
+      return { data: {} };
+    });
+    await renderRouter('./app', { initialUrl: '/transaction/t1' });
+    await screen.findByRole('header', { name: 'Edit expense' });
+
+    expect(await screen.findByRole('button', { name: /^Category, Food/ })).toBeTruthy();
   });
 });

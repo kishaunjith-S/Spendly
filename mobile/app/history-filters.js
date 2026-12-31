@@ -66,6 +66,8 @@ function ManyPickerField({ label, options, values, onChange }) {
   );
 }
 
+const DATE_ORDER = 'Choose a date on or after From.';
+
 function resultsLabel(count) {
   if (count === undefined) return 'Show results';
   if (count === 0) return 'No results';
@@ -76,7 +78,7 @@ export default function HistoryFilters() {
   const theme = useTheme();
   const [filters, setFilters] = useHistoryFilters();
   const [draft, setDraft] = useState(filters);
-  const categories = useCategories();
+  const categories = useCategories({ includeArchived: true });
   const accounts = useAccounts({ includeArchived: true });
   const today = todayIn(deviceTimeZone());
   const params = useMemo(() => filterParams(draft, today), [draft, today]);
@@ -91,6 +93,15 @@ export default function HistoryFilters() {
   const accountOptions = [{ value: ALL_ACCOUNTS, label: 'All accounts' },
     ...(accounts.data?.accounts ?? []).map((a) => ({ value: a.id, label: a.name }))];
 
+  // Categories of the other kind would filter out everything while hidden from the list.
+  const keepCategories = (type) => {
+    if (type === 'transfers') return [];
+    const kind = { expenses: 'expense', income: 'income' }[type];
+    const byId = new Map((categories.data ?? []).map((c) => [c.id, c]));
+    return kind ? draft.categoryIds.filter((id) => byId.get(id)?.kind === kind) : draft.categoryIds;
+  };
+  const wrongOrder = draft.dates === 'custom' && draft.from && draft.to && draft.from > draft.to;
+
   const apply = () => {
     setFilters(draft);
     router.back();
@@ -103,19 +114,22 @@ export default function HistoryFilters() {
         <AppText variant="strong" accessibilityRole="header">Filters</AppText>
         <TextButton label="Close" onPress={() => router.back()} />
       </View>
-      <Choices label="Date" options={DATES} value={draft.dates} onChange={(dates) => set({ dates })} />
+      <Choices label="Date" options={DATES} value={draft.dates}
+        onChange={(dates) => set(dates === 'custom'
+          ? { dates, from: draft.from ?? today, to: draft.to ?? today } : { dates })} />
       {draft.dates === 'custom' ? (
         <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
           <View style={{ flex: 1 }}>
             <DateField label="From" value={draft.from ?? today} latest={today} onChange={(from) => set({ from })} />
           </View>
           <View style={{ flex: 1 }}>
-            <DateField label="To" value={draft.to ?? today} latest={today} onChange={(to) => set({ to })} />
+            <DateField label="To" value={draft.to ?? today} latest={today} onChange={(to) => set({ to })}
+              error={wrongOrder ? DATE_ORDER : undefined} />
           </View>
         </View>
       ) : null}
       <Choices label="Type" options={TYPES} value={draft.type}
-        onChange={(type) => set({ type, categoryIds: type === 'transfers' ? [] : draft.categoryIds })} />
+        onChange={(type) => set({ type, categoryIds: keepCategories(type) })} />
       {draft.type === 'transfers' ? null : (
         <ManyPickerField label="Category" options={categoryOptions} values={draft.categoryIds}
           onChange={(categoryIds) => set({ categoryIds })} />
@@ -138,7 +152,7 @@ export default function HistoryFilters() {
         <PickerField label="Sort by" options={SORTS} value={draft.sort} onChange={(sort) => set({ sort })} />
       </View>
       <Bottom>
-        <Button label={resultsLabel(count.data)} onPress={apply} disabled={count.data === 0} />
+        <Button label={resultsLabel(count.data)} onPress={apply} disabled={count.data === 0 || wrongOrder} />
       </Bottom>
     </Screen>
   );

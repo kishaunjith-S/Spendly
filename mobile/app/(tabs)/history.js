@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAccounts } from '../../src/api/accounts';
 import { useCategories } from '../../src/api/categories';
+import { toApiError } from '../../src/api/errors';
 import { useTransactionPages } from '../../src/api/transactions';
 import { AppText, Heading } from '../../src/components/AppText';
 import { Button } from '../../src/components/Button';
@@ -54,6 +55,7 @@ function SearchBox({ value, onChange }) {
       paddingHorizontal: theme.space.lg, borderRadius: theme.radius.md, backgroundColor: theme.colors.surface }}>
       <Icon name="search" color={theme.colors.textMuted} size={20} />
       <TextInput accessibilityLabel={SEARCH_LABEL} placeholder={SEARCH_LABEL} value={value} onChangeText={onChange}
+        maxLength={100}
         placeholderTextColor={theme.colors.textMuted} returnKeyType="search" autoCorrect={false}
         style={[theme.text.body, { flex: 1, minHeight: 48, color: theme.colors.text }]} />
     </View>
@@ -76,6 +78,21 @@ function NoMatches({ filters, setFilters }) {
   );
 }
 
+/**
+ * A failed load. The search box and Filters stay above it, and a search or filter can be cleared
+ * here, so a refused or offline search is never a dead end.
+ */
+function LoadFailed({ error, filtering, setFilters }) {
+  const apiError = toApiError(error);
+  const fieldMessage = Object.values(apiError.fieldErrors ?? {})[0];
+  return (
+    <View style={{ gap: 12 }}>
+      <Notice tone="alert" title={apiError.title ?? 'Something went wrong'} detail={fieldMessage ?? apiError.detail} />
+      {filtering ? <Button tone="quiet" label="Clear filters" onPress={() => setFilters(NO_FILTERS)} /> : null}
+    </View>
+  );
+}
+
 export default function History() {
   const theme = useTheme();
   const [filters, setFilters] = useHistoryFilters();
@@ -83,7 +100,8 @@ export default function History() {
   const today = todayIn(deviceTimeZone());
   const params = useMemo(() => filterParams(filters, today), [filters, today]);
   const pages = useTransactionPages(params);
-  const categories = useCategories();
+  // Archived categories too: past rows keep theirs.
+  const categories = useCategories({ includeArchived: true });
   const accounts = useAccounts({ includeArchived: true });
   const amountOrder = byAmount(filters);
   const sections = useMemo(() => (amountOrder ? flat : byDay)(pages.data?.pages ?? []), [pages.data, amountOrder]);
@@ -100,18 +118,17 @@ export default function History() {
   }, [typed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setTyped(filters.search), [filters.search]);
 
-  if (!pages.data && (pages.isPending || pages.error)) {
+  const failed = !pages.data && pages.error;
+  if (!pages.data && pages.isPending && !pages.error) {
     return (
       <Screen edges={['top']}>
         <Heading>History</Heading>
-        {pages.error ? (
-          <Notice tone="alert" title={pages.error.title ?? 'Something went wrong'} detail={pages.error.detail} />
-        ) : <AppText color="textMuted">Loading your history…</AppText>}
+        <AppText color="textMuted">Loading your history…</AppText>
       </Screen>
     );
   }
 
-  if (sections.length === 0 && !filtering) {
+  if (sections.length === 0 && !filtering && !failed) {
     return (
       <Placeholder title="History" icon="history" heading="Nothing here yet" body="Expenses, income and transfers will appear here.">
         <View style={{ alignSelf: 'stretch' }}>
@@ -139,7 +156,8 @@ export default function History() {
             <SearchBox value={typed} onChange={setTyped} />
           </View>
         )}
-        ListEmptyComponent={<NoMatches filters={filters} setFilters={setFilters} />}
+        ListEmptyComponent={failed ? <LoadFailed error={pages.error} filtering={filtering} setFilters={setFilters} />
+          : <NoMatches filters={filters} setFilters={setFilters} />}
         renderSectionHeader={({ section }) => (section.date ? (
           <View accessibilityRole="header"
             style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: theme.space.lg, paddingBottom: theme.space.xs }}>

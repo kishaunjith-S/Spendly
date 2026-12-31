@@ -15,10 +15,15 @@ import { useTheme } from '../src/theme/useTheme';
 
 SplashScreen.preventAutoHideAsync();
 
+const refused = (error) => error?.response?.status >= 400 && error.response.status < 500;
+
 export default function RootLayout() {
   const theme = useTheme();
   const { status, needsSetup } = useSession();
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(() => new QueryClient({
+    // A refusal (4xx) comes back the same however often it's asked, so show it at once.
+    defaultOptions: { queries: { retry: (failures, error) => !refused(error) && failures < 3 } },
+  }));
   const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold });
   const ready = (fontsLoaded || fontError) && status !== 'loading'; // if fonts fail, carry on with the system font
 

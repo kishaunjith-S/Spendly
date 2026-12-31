@@ -48,7 +48,8 @@ export default function EditTransaction() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const transaction = useTransaction(id);
-  const categories = useCategories();
+  // Archived too, so an entry in an archived category still shows it in the picker.
+  const categories = useCategories({ includeArchived: true });
   const accounts = useAccounts({ includeArchived: true });
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});

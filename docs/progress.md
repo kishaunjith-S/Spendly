@@ -176,7 +176,7 @@ From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-des
 - History has a search box (merchant, description, notes, or an exact amount such as ₹1,250.50) and a Filters screen: dates, type, categories, account, amount range and sort. The button says how many results to expect. Sorted by amount, History is one flat list with dates on the rows.
 - When nothing matches, History says so and offers "Search all dates" or "Clear filters".
 - Categories, from Settings: add your own with 24 ready-made icons and 6 colours, rename, change the icon or colour, archive and restore. Past expenses keep an archived category. The two Other categories can't be archived.
-- 152 backend tests, 177 app tests and 42 design tests; Expo's 20 checks pass.
+- 152 backend tests, 184 app tests and 42 design tests; Expo's 20 checks pass.
 
 ## Technical debt and bugs
 

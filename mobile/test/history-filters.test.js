@@ -1,8 +1,11 @@
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { deviceTimeZone, todayIn } from '../src/money/dates';
 import { loggedIn } from './helpers';
 import http from './mockHttp';
+
+jest.mock('@react-native-community/datetimepicker', () => ({ DateTimePickerAndroid: { open: jest.fn() } }));
 
 const CASH = { id: 'cash1', name: 'Cash', type: 'cash', currency: 'INR', openingBalance: '0.00', openingDate: '2026-01-01',
   balance: '0.00', archived: false, defaultCash: true, canArchive: false, version: 0 };
@@ -130,5 +133,37 @@ describe('History search and filters', () => {
     await waitFor(() => expect(lastList()).toMatchObject({ sort: 'largest' }));
     expect(await screen.findByText(/27 Nov 2026/)).toBeTruthy();
     expect(screen.queryByText('Today')).toBeNull();
+  });
+
+  it('stops filtering by categories of the other kind when Type changes', async () => {
+    await open({ count: 2 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Category/ }));
+    await fireEvent.press(await screen.findByRole('checkbox', { name: /^Food/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Income' }));
+
+    await waitFor(() => expect(counts().at(-1)[1].params).toMatchObject({ type: 'income' }));
+    expect(counts().at(-1)[1].params.categoryId).toBeUndefined();
+  });
+
+  it('filters by the dates Choose dates shows', async () => {
+    await open({ count: 2 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Choose dates' }));
+
+    await waitFor(() => expect(counts().at(-1)[1].params).toMatchObject({ from: TODAY, to: TODAY }));
+  });
+
+  it('refuses a To date before From', async () => {
+    await open({ count: 2 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Choose dates' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^To,/ }));
+    const options = DateTimePickerAndroid.open.mock.calls.at(-1)[0];
+    await act(async () => options.onChange({ type: 'set' }, new Date(2020, 0, 1)));
+
+    expect(screen.getByText('Choose a date on or after From.')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Show 2 results' })).toBeDisabled();
   });
 });
