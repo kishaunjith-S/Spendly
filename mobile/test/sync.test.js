@@ -233,3 +233,65 @@ test('never logs amounts or merchants', async () => {
   spies.forEach((spy) => spy.mockRestore());
   expect(output.join('\n')).not.toMatch(/4321|Secret Shop|private note/);
 });
+
+test('a person’s rows are never sent after they log out', async () => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+  const records = fakeServer();
+  const sent = [];
+  let refuse;
+  http.post.mockImplementation(async (url, b) => {
+    sent.push(b.id);
+    if (b.id === 'a') await new Promise((resolve, reject) => { refuse = () => reject(problem(400, 'validation_failed')); });
+    records.set(b.id, saved(b));
+    return { data: records.get(b.id) };
+  });
+  await queue.add('u1', { entryId: 'a', op: 'create', body: body('a') });
+  await queue.add('u1', { entryId: 'b', op: 'create', body: body('b') });
+  await queue.add('u2', { entryId: 'c', op: 'create', body: body('c') });
+
+  const first = sync.run('u1');
+  while (!refuse) await new Promise((resolve) => { setImmediate(resolve); });
+  sync.stop(); // u1 logs out while 'a' is on its way
+  const second = sync.run('u2'); // and u2 logs in
+  refuse();
+  await first;
+  await second;
+  await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+  expect(sent).toEqual(['a', 'c']); // 'b' waits for u1 to log in again
+  expect((await queue.list('u1')).map((r) => r.entryId)).toEqual(['a', 'b']);
+});
+
+test('a delete the server doesn’t have is done', async () => {
+  fakeServer();
+  http.delete.mockImplementation(async () => { throw problem(404, 'not_found'); });
+  await queue.add('u1', { entryId: 'a', op: 'delete', body: { id: 'a' } });
+
+  await sync.run('u1');
+
+  expect(await queue.list('u1')).toEqual([]);
+});
+
+test('an undo tapped as the sender starts is never lost', async () => {
+  const { offline } = require('../src/offline/useOffline');
+  const records = fakeServer();
+  await queue.add('u1', { entryId: 'a', op: 'create', body: body('a') });
+
+  await Promise.all([sync.run('u1'), offline.undo('u1', 'a', body('a'))]);
+  await sync.run('u1');
+
+  expect(records.has('a')).toBe(false); // never sent, or sent and then deleted
+  expect(await queue.list('u1')).toEqual([]);
+});
+
+test('an edit made while its row is being sent is sent too', async () => {
+  const { offline } = require('../src/offline/useOffline');
+  const records = fakeServer();
+  await queue.add('u1', { entryId: 'a', op: 'create', body: body('a') });
+
+  await Promise.all([sync.run('u1'), offline.change('u1', 'a', { amount: '300.00' })]);
+  await sync.run('u1');
+
+  expect(records.get('a').amount).toBe('300.00');
+  expect(await queue.list('u1')).toEqual([]);
+});

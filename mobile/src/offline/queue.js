@@ -6,6 +6,10 @@ import { getDb } from './db';
 const listeners = new Set();
 const changed = () => listeners.forEach((listener) => listener());
 
+// Work that reads rows and then writes them runs one piece at a time: the sender picking a row to
+// send, and the phone changing or undoing one. Neither can act on what the other is about to change.
+let chain = Promise.resolve();
+
 const COLUMNS = { status: 'status', attempts: 'attempts', nextAt: 'next_at', problem: 'problem',
   serverVersion: 'server_version', body: 'body' };
 const AS_JSON = new Set(['problem', 'body']);
@@ -73,6 +77,13 @@ export const queue = {
     const db = await getDb();
     await db.runAsync("UPDATE queue SET next_at = 0 WHERE user_id = ? AND status = 'waiting'", [userId]);
     changed();
+  },
+
+  /** Runs work after any already queued here, so a read and the writes based on it aren't interleaved. */
+  exclusive(work) {
+    const next = chain.then(work);
+    chain = next.catch(() => {});
+    return next;
   },
 
   subscribe(listener) {

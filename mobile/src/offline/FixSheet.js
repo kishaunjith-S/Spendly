@@ -1,5 +1,6 @@
 // "Fix this expense" (states.html): says what the server refused, with the amount and category
 // ready to change. Save sends it again; Delete takes it back.
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -64,6 +65,8 @@ export function FixSheet({ id, pending, onClose }) {
           <View style={{ flex: 1 }}><Button tone="danger" label="Delete" onPress={() => { remove(); }} /></View>
           <View style={{ flex: 1 }}><Button label="Save" onPress={() => { save(); }} /></View>
         </View>
+        {/* Anything else the server refused, such as the date or notes, is changed on the Edit screen. */}
+        <Button tone="quiet" label="Edit all details" onPress={() => { onClose(); router.push(`/transaction/${id}`); }} />
       </View>
     </Sheet>
   );

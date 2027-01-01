@@ -77,3 +77,24 @@ it('Home’s total includes what’s waiting', async () => {
   await open('/');
   expect(await screen.findByText('₹750')).toBeTruthy();
 });
+
+it('coming back online sends at once, without waiting out the retry delay', async () => {
+  await waiting();
+  await open('/history', { offline: true });
+  await screen.findByText('Waiting to sync');
+  http.post.mockImplementation(async (url, body) => ({ data: { ...body, version: 0, reopenedAccounts: [] } }));
+
+  require('@react-native-community/netinfo').__setConnected(true);
+
+  await eventually(async () => expect(await queue.list('u1')).toEqual([]));
+});
+
+it('the fix sheet opens Edit for the other details', async () => {
+  await waiting(TEA, { status: 'needs_attention',
+    problem: { title: 'Check the details', detail: '', fieldErrors: { notes: 'Keep notes under 500 characters.' } } });
+  await open('/history');
+  await fireEvent.press(await screen.findByRole('button', { name: /Needs attention\. Tap to fix/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Edit all details' }));
+
+  expect(await screen.findByRole('header', { name: 'Edit expense' })).toBeTruthy();
+});

@@ -33,7 +33,7 @@ async function open({ attempts = 0 } = {}) {
   http.delete.mockImplementation(async () => { throw nowhere(); });
   await queue.add('u1', { entryId: 't9', op: 'create', body: TEA });
   const [row] = await queue.list('u1');
-  // Already tried once, and waiting a while before the next try.
+  // Already tried once, and waiting a while before the next try (opening the app tries it again).
   await queue.update(row.seq, { attempts, nextAt: attempts ? Date.now() + 60000 : 0 });
   await renderRouter('./app', { initialUrl: '/transaction/t9' });
   await screen.findByRole('header', { name: 'Edit expense' });
@@ -60,7 +60,7 @@ it('edits an attempted expense with an update after it', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
 
   expect(await screen.findByText('Saved')).toBeTruthy();
-  await eventually(async () => expect(await rows()).toEqual([['create', 1, '20.00'], ['update', 0, '25.00']]));
+  await eventually(async () => expect(await rows()).toEqual([['create', expect.any(Number), '20.00'], ['update', 0, '25.00']]));
   expect((await queue.list('u1'))[1].body).toMatchObject({ merchant: 'Tea stall', version: 0 });
 });
 
@@ -70,7 +70,7 @@ it('deletes an attempted expense by queueing a delete', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
 
   expect(await screen.findByText('Deleted')).toBeTruthy();
-  await eventually(async () => expect(await rows()).toEqual([['create', 1, '20.00'], ['delete', 0, null]]));
+  await eventually(async () => expect(await rows()).toEqual([['create', expect.any(Number), '20.00'], ['delete', 0, null]]));
 });
 
 it('a saved entry with nothing queued still needs a connection', async () => {
@@ -101,4 +101,23 @@ it('two undos at once queue one delete', async () => {
   await Promise.all([offline.undo('u1', 't9'), offline.undo('u1', 't9')]);
 
   expect(await rows()).toEqual([['create', 1, '20.00'], ['delete', 0, null]]);
+});
+
+it('undo twice on an entry never tried leaves nothing queued', async () => {
+  await queue.add('u1', { entryId: 't9', op: 'create', body: TEA });
+
+  await Promise.all([offline.undo('u1', 't9', TEA), offline.undo('u1', 't9', TEA)]);
+
+  expect(await rows()).toEqual([]);
+});
+
+it('deleting an entry whose edit was refused replaces the edit', async () => {
+  http.delete.mockImplementation(async () => { throw nowhere(); });
+  await queue.add('u1', { entryId: 't9', op: 'update', body: { ...TEA, version: 0 }, base: TEA });
+  const [row] = await queue.list('u1');
+  await queue.update(row.seq, { attempts: 1, status: 'needs_attention', problem: { title: 'No', detail: '', fieldErrors: {} } });
+
+  await offline.undo('u1', 't9');
+
+  expect(await rows()).toEqual([['delete', 0, null]]);
 });

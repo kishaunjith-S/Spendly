@@ -18,16 +18,14 @@ const entryRows = async (userId, entryId) => (await queue.list(userId)).filter((
 const changeable = (row) => row.op !== 'delete' && row.status !== 'sending'
   && (row.status === 'needs_attention' || row.attempts === 0);
 
-// Queue changes run one after another, so two quick taps can't both read the queue before
-// either writes (which would queue two deletes for one Undo).
-let chain = Promise.resolve();
-function oneAtATime(work) {
-  return (...args) => {
-    const next = chain.then(() => work(...args));
-    chain = next.catch(() => {});
-    return next;
-  };
-}
+// Queue changes run one after another, and never between the sender choosing a row and marking it
+// as being sent: two quick taps can't both read the queue before either writes, and an edit can't
+// change a row the sender is already sending.
+const oneAtATime = (work) => (...args) => queue.exclusive(() => work(...args));
+
+// Entries taken back before the server could have them. A second Undo for one of these (a double tap)
+// has nothing to do; without this it would look like an entry already uploaded.
+const takenBack = new Set();
 
 export const offline = {
   /** A new income or expense: queued, then sent if there's a connection. */
@@ -67,13 +65,27 @@ export const offline = {
     const create = rows.find((r) => r.op === 'create');
     if (create && changeable(create)) {
       await queue.removeEntry(userId, entryId);
-    } else if (!rows.some((r) => r.op === 'delete')) {
-      // saved: the entry as this phone saved it, when no rows are left to say (already uploaded).
-      const base = rows.length ? entryFromQueue(rows, entryId)?.entry ?? null : saved;
-      await queue.add(userId, { entryId, op: 'delete', body: { id: entryId }, base });
-      sync.run(userId);
+      takenBack.add(entryId);
+      return;
     }
+    if (rows.some((r) => r.op === 'delete') || (!rows.length && takenBack.has(entryId))) return;
+    // Edits the server can't have (never tried, or refused) go: the delete replaces them, and a
+    // refused one would otherwise hold the delete back for ever.
+    const unsent = rows.filter(changeable);
+    const kept = rows.filter((r) => !changeable(r));
+    for (const row of unsent) await queue.remove(row.seq);
+    // The entry as the server has it before the delete. saved: as this phone saved it, when no rows
+    // are left to say (already uploaded).
+    const base = kept.length ? entryFromQueue(kept, entryId)?.entry ?? null : unsent[0]?.base ?? saved;
+    await queue.add(userId, { entryId, op: 'delete', body: { id: entryId }, base });
+    sync.run(userId);
   }),
+
+  /** Sends what's waiting now, without waiting out any retry delay: the connection is back. */
+  async sendNow(userId) {
+    await queue.retryNow(userId);
+    return sync.run(userId);
+  },
 };
 
 /** The logged-in person's queued rows, kept up to date; null until first read. */
@@ -140,14 +152,14 @@ export function useSyncTriggers() {
   useEffect(() => {
     if (!active) return undefined;
     let online = true;
-    queue.resetSending(active).then(() => sync.run(active));
+    queue.resetSending(active).then(() => offline.sendNow(active));
     const stopNet = NetInfo.addEventListener((state) => {
       const now = isOnline(state);
       onlineManager.setOnline(now);
-      if (now && !online) sync.run(active);
+      if (now && !online) offline.sendNow(active);
       online = now;
     });
-    const stopApp = AppState.addEventListener('change', (next) => { if (next === 'active') sync.run(active); });
+    const stopApp = AppState.addEventListener('change', (next) => { if (next === 'active') offline.sendNow(active); });
     const stopSent = sync.onSent(() => { afterMoneyChange(queryClient); });
     return () => {
       stopNet();

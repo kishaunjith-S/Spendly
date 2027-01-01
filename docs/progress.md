@@ -188,10 +188,12 @@ From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-des
 - Accounts, categories and the latest page of History are kept on the phone for viewing offline. Logging out clears them, but never the queue.
 - Logging out with entries waiting asks first: "Sync now" or "Log out anyway", which keeps them for the next login on that phone. Someone else logging in on the phone never sees them.
 - Moving money, and changing entries already on the server, still need a connection, as planned.
-- 152 backend tests (no backend changes), 226 app tests and 42 design tests; Expo's 20 checks pass.
+- After the whole-branch review: logging out stops every upload for that person, so nothing of theirs can go out with the next person's login; uploads start at once when the connection returns or the app opens; a double-tapped Undo, or deleting an entry whose edit was refused, leaves nothing stuck; "Fix this expense" has Edit all details; and edits can't slip in while a row is being sent.
+- 152 backend tests (no backend changes), 234 app tests and 42 design tests; Expo's 20 checks pass.
 
 ## Technical debt and bugs
 
+- From the 6c review, left for later: a confirmed row and the version it passes on are two writes, not one; the Edit screen doesn't fall back to the online path if the queue emptied meanwhile; deleting the account leaves that person's queued rows on the phone; balances reload once per uploaded entry instead of once per batch; someone upgrading while logged in has no stored user ID until the first open with a connection.
 - Rate limits are counted in memory, so they reset when the backend restarts and won't be shared if a second server is ever added.
 - Local email goes to Mailpit only. A real email service has to be chosen with hosting, by Phase 8.
 - The app still uses Expo's template icon and splash images. A Spendly icon comes with the development build.
