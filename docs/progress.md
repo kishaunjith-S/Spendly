@@ -1,12 +1,12 @@
 # Spendly progress
 
-Last updated: 31 December 2026
+Last updated: 1 January 2027
 
 | | |
 |---|---|
 | Current phase | 6. Recording money |
-| Status | Phase 6 [design](superpowers/specs/2026-12-30-phase-6-transactions-design.md) approved on 30 December 2026. 6a merged ([pull request 6](https://github.com/kishaunjith-S/Spendly/pull/6)). 6b (transfers, search, filters and sorting, categories) built on branch `phase-6b-transactions` from its [plan](superpowers/plans/2026-12-31-phase-6b-transactions.md); whole-branch review next |
-| Next task | Review 6b, then the owner checks it on the phone, then the 6b pull request. 6c (saving while offline) only after the owner approves |
+| Status | Phase 6 [design](superpowers/specs/2026-12-30-phase-6-transactions-design.md) approved on 30 December 2026. 6a merged ([pull request 6](https://github.com/kishaunjith-S/Spendly/pull/6)), 6b merged ([pull request 7](https://github.com/kishaunjith-S/Spendly/pull/7)). 6c (saving while offline) built on branch `phase-6c-offline` from its [plan](superpowers/plans/2027-01-01-phase-6c-offline.md); whole-branch review next |
+| Next task | Review 6c, then the owner's flight-mode check on the phone (Phase 6's "done when"), then the 6c pull request. Phase 7 only after the owner approves |
 
 ## Completed
 
@@ -178,9 +178,22 @@ From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-des
 - Categories, from Settings: add your own with 24 ready-made icons and 6 colours, rename, change the icon or colour, archive and restore. Past expenses keep an archived category. The two Other categories can't be archived.
 - 152 backend tests, 184 app tests and 42 design tests; Expo's 20 checks pass.
 
+## Phase 6c so far (saving while offline)
+
+- Quick add always saves into a queue on the phone first (SQLite), so it works the same with no connection and uploads later, exactly once: the server recognises an ID it has already saved.
+- Uploads go one at a time, oldest first, on app open, after each save, when the connection returns and when the app comes back to the front. After a network or server error they wait 2 seconds, then 4, 8 and so on, up to 5 minutes.
+- A waiting entry can be edited or undone offline. If it may already have reached the server, the change is queued after it instead. An edit that clashes with the server's copy is never dropped: if the server already has it, it's done; if not, it needs attention.
+- History shows waiting entries ("Waiting to sync"), and they're already in balances, the total and each day's spending, following the starting-balance date rule. Offline, a banner says how many are waiting.
+- If the server refuses an entry, History says "Needs attention. Tap to fix", and "Fix this expense" lets you change the amount and category, or delete it. One the person already deleted elsewhere is dropped quietly.
+- Accounts, categories and the latest page of History are kept on the phone for viewing offline. Logging out clears them, but never the queue.
+- Logging out with entries waiting asks first: "Sync now" or "Log out anyway", which keeps them for the next login on that phone. Someone else logging in on the phone never sees them.
+- Moving money, and changing entries already on the server, still need a connection, as planned.
+- After the whole-branch review: logging out stops every upload for that person, so nothing of theirs can go out with the next person's login; uploads start at once when the connection returns or the app opens; a double-tapped Undo, or deleting an entry whose edit was refused, leaves nothing stuck; "Fix this expense" has Edit all details; and edits can't slip in while a row is being sent.
+- 152 backend tests (no backend changes), 234 app tests and 42 design tests; Expo's 20 checks pass.
+
 ## Technical debt and bugs
 
-- Saving while offline comes in 6c. Until then, quick add and Move money need a connection.
+- From the 6c review, left for later: a confirmed row and the version it passes on are two writes, not one; the Edit screen doesn't fall back to the online path if the queue emptied meanwhile; deleting the account leaves that person's queued rows on the phone; balances reload once per uploaded entry instead of once per batch; someone upgrading while logged in has no stored user ID until the first open with a connection.
 - Rate limits are counted in memory, so they reset when the backend restarts and won't be shared if a second server is ever added.
 - Local email goes to Mailpit only. A real email service has to be chosen with hosting, by Phase 8.
 - The app still uses Expo's template icon and splash images. A Spendly icon comes with the development build.

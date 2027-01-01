@@ -1,5 +1,6 @@
 // One income, expense or transfer: change any of it, or delete it (the "Edit expense" mockup;
-// a transfer uses the Move money form).
+// a transfer uses the Move money form). An entry still waiting to upload is changed in the queue,
+// so that works offline; one the server already has needs a connection.
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -19,6 +20,9 @@ import { TextField } from '../../src/components/TextField';
 import { useToast } from '../../src/components/Toast';
 import { amountForField, readAmount } from '../../src/money/amountInput';
 import { deviceTimeZone, todayIn } from '../../src/money/dates';
+import { useSession } from '../../src/auth/useSession';
+import { offline, useQueue } from '../../src/offline/useOffline';
+import { entryFromQueue } from '../../src/offline/view';
 import { QuickDetails } from '../../src/transactions/QuickDetails';
 import { SAME_ACCOUNT, TransferFields } from '../../src/transactions/TransferForm';
 
@@ -47,7 +51,11 @@ export default function EditTransaction() {
   const { id } = useLocalSearchParams();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const transaction = useTransaction(id);
+  const { userId } = useSession();
+  const rows = useQueue();
+  const queued = rows ? entryFromQueue(rows, id) : null;
+  // Asked of the server only once the queue says it has nothing waiting for this entry.
+  const transaction = useTransaction(id, { enabled: rows !== null && !queued });
   // Archived too, so an entry in an archived category still shows it in the picker.
   const categories = useCategories({ includeArchived: true });
   const accounts = useAccounts({ includeArchived: true });
@@ -58,7 +66,7 @@ export default function EditTransaction() {
   const [confirming, setConfirming] = useState(false);
 
   // Fill the form when the transaction arrives, and again after reloading a newer version.
-  const loaded = transaction.data;
+  const loaded = queued ? { version: 0, ...queued.entry } : transaction.data;
   useEffect(() => {
     if (loaded) setForm(formOf(loaded));
   }, [loaded?.id, loaded?.version]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -107,16 +115,22 @@ export default function EditTransaction() {
     if (transfer && form.fromAccountId === form.toAccountId) return setErrors({ toAccountId: SAME_ACCOUNT });
     setErrors({});
     setNotice(null);
+    const fields = {
+      type: form.kind, amount,
+      ...(transfer ? { fromAccountId: form.fromAccountId, toAccountId: form.toAccountId }
+        : { categoryId: form.categoryId, accountId: form.accountId }),
+      occurredAt: form.when.toISOString(), localDate: form.localDate, timeZone: form.timeZone,
+      merchant: form.merchant.trim() || null, description: form.description.trim() || null,
+      paymentMethod: form.paymentMethod, notes: form.notes.trim() || null,
+    };
+    if (queued) {
+      await offline.change(userId, id, fields);
+      toast.show({ message: 'Saved' });
+      return goBack();
+    }
     setBusy(true);
     try {
-      const saved = await transactionsApi.update(id, {
-        type: form.kind, amount,
-        ...(transfer ? { fromAccountId: form.fromAccountId, toAccountId: form.toAccountId }
-          : { categoryId: form.categoryId, accountId: form.accountId }),
-        occurredAt: form.when.toISOString(), localDate: form.localDate, timeZone: form.timeZone,
-        merchant: form.merchant.trim() || null, description: form.description.trim() || null,
-        paymentMethod: form.paymentMethod, notes: form.notes.trim() || null, version: form.version,
-      });
+      const saved = await transactionsApi.update(id, { ...fields, version: form.version });
       await afterMoneyChange(queryClient);
       toast.show({ message: `Saved${reopenedNote(saved.reopenedAccounts) ? `.${reopenedNote(saved.reopenedAccounts)}` : ''}` });
       goBack();
@@ -139,6 +153,12 @@ export default function EditTransaction() {
   }
 
   async function remove() {
+    if (queued) {
+      setConfirming(false);
+      await offline.undo(userId, id);
+      toast.show({ message: 'Deleted' });
+      return goBack();
+    }
     setBusy(true);
     try {
       const result = await transactionsApi.remove(id);

@@ -43,8 +43,8 @@ export function useTransactionCount(params, { enabled = true } = {}) {
     enabled, select: (result) => result.count });
 }
 
-export function useTransaction(id) {
-  return useQuery({ queryKey: [...TRANSACTIONS_KEY, 'one', id], queryFn: () => transactionsApi.get(id) });
+export function useTransaction(id, { enabled = true } = {}) {
+  return useQuery({ queryKey: [...TRANSACTIONS_KEY, 'one', id], queryFn: () => transactionsApi.get(id), enabled });
 }
 
 /** After money moves, balances, History and the most-used categories may all have changed. */

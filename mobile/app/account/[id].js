@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ACCOUNTS_KEY, accountsApi, useAccount } from '../../src/api/accounts';
+import { ACCOUNTS_KEY, accountsApi } from '../../src/api/accounts';
+import { useAccountWithPending } from '../../src/offline/useOffline';
 import { AccountFields, accountDetails, checkAccount } from '../../src/accounts/AccountForm';
 import { AppText, Heading } from '../../src/components/AppText';
 import { Bottom } from '../../src/components/Bottom';
@@ -94,7 +95,7 @@ function EditForm({ account }) {
 
 export default function EditAccount() {
   const { id } = useLocalSearchParams();
-  const { data, error } = useAccount(id);
+  const { data, error } = useAccountWithPending(id);
   return (
     <Screen back backTo="/accounts">
       {error ? <Notice tone="alert" title={error.title ?? 'Something went wrong'} detail={error.detail} /> : null}

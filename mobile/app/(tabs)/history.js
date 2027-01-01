@@ -10,6 +10,10 @@ import { useAccounts } from '../../src/api/accounts';
 import { useCategories } from '../../src/api/categories';
 import { toApiError } from '../../src/api/errors';
 import { useTransactionPages } from '../../src/api/transactions';
+import { FixSheet } from '../../src/offline/FixSheet';
+import { SyncBanner } from '../../src/offline/SyncBanner';
+import { usePending } from '../../src/offline/useOffline';
+import { withPending } from '../../src/offline/view';
 import { AppText, Heading } from '../../src/components/AppText';
 import { Button } from '../../src/components/Button';
 import { EmptyState } from '../../src/components/EmptyState';
@@ -104,10 +108,16 @@ export default function History() {
   const categories = useCategories({ includeArchived: true });
   const accounts = useAccounts({ includeArchived: true });
   const amountOrder = byAmount(filters);
-  const sections = useMemo(() => (amountOrder ? flat : byDay)(pages.data?.pages ?? []), [pages.data, amountOrder]);
+  const pending = usePending();
+  const [fixing, setFixing] = useState(null); // the ID of a refused entry being fixed
+  const filtering = Boolean(filters.search.trim()) || activeCount(filters) > 0;
+  // Entries waiting to upload join the plain newest-first list; with a search or filter, or sorted by
+  // amount, only changes to rows already shown are applied.
+  const shownPages = useMemo(() => withPending(pages.data?.pages, pending, { insert: !filtering && !amountOrder }),
+    [pages.data, pending, filtering, amountOrder]);
+  const sections = useMemo(() => (amountOrder ? flat : byDay)(shownPages ?? []), [shownPages, amountOrder]);
   const categoryById = useMemo(() => new Map((categories.data ?? []).map((c) => [c.id, c])), [categories.data]);
   const accountById = useMemo(() => new Map((accounts.data?.accounts ?? []).map((a) => [a.id, a])), [accounts.data]);
-  const filtering = Boolean(filters.search.trim()) || activeCount(filters) > 0;
   const count = activeCount(filters);
 
   // Search once typing pauses; follow the filters when they change elsewhere (Clear, a new login).
@@ -119,7 +129,9 @@ export default function History() {
   useEffect(() => setTyped(filters.search), [filters.search]);
 
   const failed = !pages.data && pages.error;
-  if (!pages.data && pages.isPending && !pages.error) {
+  // Offline, the request waits for the connection: show what the phone has rather than "Loading".
+  const waitingForConnection = pages.fetchStatus === 'paused' || pending.size > 0;
+  if (!pages.data && pages.isPending && !pages.error && !waitingForConnection) {
     return (
       <Screen edges={['top']}>
         <Heading>History</Heading>
@@ -154,6 +166,7 @@ export default function History() {
               <TextButton label={count ? `Filters, ${count}` : 'Filters'} onPress={() => router.push('/history-filters')} />
             </View>
             <SearchBox value={typed} onChange={setTyped} />
+            <SyncBanner pending={pending} />
           </View>
         )}
         ListEmptyComponent={failed ? <LoadFailed error={pages.error} filtering={filtering} setFilters={setFilters} />
@@ -173,13 +186,14 @@ export default function History() {
           <TransactionRow transaction={item} category={categoryById.get(item.categoryId)}
             account={accountById.get(item.accountId)} from={accountById.get(item.fromAccountId)}
             to={accountById.get(item.toAccountId)} showDate={amountOrder}
-            onPress={() => router.push(`/transaction/${item.id}`)} />
+            onPress={() => (item.sync === 'attention' ? setFixing(item.id) : router.push(`/transaction/${item.id}`))} />
         )}
         onEndReached={() => {
           if (pages.hasNextPage && !pages.isFetchingNextPage) pages.fetchNextPage();
         }}
         ListFooterComponent={pages.isFetchingNextPage ? <AppText color="textMuted">Loading more…</AppText> : null}
       />
+      <FixSheet id={fixing} pending={fixing ? pending.get(fixing) ?? null : null} onClose={() => setFixing(null)} />
     </SafeAreaView>
   );
 }
