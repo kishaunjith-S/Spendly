@@ -14,7 +14,7 @@ const PLAIN_HISTORY = JSON.stringify({ sort: 'newest' });
 export function keepOffline(query) {
   if (query.state.status !== 'success') return false;
   const [kind, part, params] = query.queryKey;
-  if (kind === 'accounts' || kind === 'categories') return true;
+  if (kind === 'accounts' || kind === 'categories' || kind === 'budgets') return true;
   if (kind !== 'transactions') return false;
   if (part === 'summary' || part === 'recent') return true; // Home's months
   return part === 'pages' && JSON.stringify(params) === PLAIN_HISTORY;

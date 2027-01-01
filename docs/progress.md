@@ -4,9 +4,9 @@ Last updated: 1 January 2027
 
 | | |
 |---|---|
-| Current phase | 7. Home |
-| Status | Phase 6 merged ([pull requests 6](https://github.com/kishaunjith-S/Spendly/pull/6), [7](https://github.com/kishaunjith-S/Spendly/pull/7), [8](https://github.com/kishaunjith-S/Spendly/pull/8) and the flight-mode test in [9](https://github.com/kishaunjith-S/Spendly/pull/9)). Phase 7 [design](superpowers/specs/2027-01-01-phase-7-home-design.md) approved on 1 January 2027 and built on branch `phase-7-home` |
-| Next task | The owner looks at Home on the phone, then the Phase 7 pull request. Phase 8 (budgets, insights, export, production) only after the owner approves |
+| Current phase | 8. Budgets, insights, export and production |
+| Status | Phase 7 merged ([pull request 10](https://github.com/kishaunjith-S/Spendly/pull/10)). Phase 8 is split into 8a budgets, 8b insights and export, and 8c production with daily backups. 8a [design](superpowers/specs/2027-01-01-phase-8a-budgets-design.md) approved on 1 January 2027 and built on branch `phase-8a-budgets` |
+| Next task | The 8a pull request, then 8b (insights and CSV export) after the owner approves. 8c needs the owner to sign up for hosting |
 
 ## Completed
 
@@ -191,7 +191,7 @@ From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-des
 - After the whole-branch review: logging out stops every upload for that person, so nothing of theirs can go out with the next person's login; uploads start at once when the connection returns or the app opens; a double-tapped Undo, or deleting an entry whose edit was refused, leaves nothing stuck; "Fix this expense" has Edit all details; and edits can't slip in while a row is being sent.
 - 152 backend tests (no backend changes), 234 app tests and 42 design tests; Expo's 20 checks pass.
 
-## Phase 7 so far (Home)
+## Phase 7 (Home), merged
 
 - Home now matches the mockups: the total balance on navy, a month picker (never past this month, never before the first entry; tapping the month returns to this month) and "Spent ₹X" for the month.
 - "Where it went" shows the month's top five spending categories as bars, with "See all categories". Tapping one opens History filtered to that category and month. "Recent" shows the month's five newest, with "See all".
@@ -199,6 +199,15 @@ From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-des
 - A new `GET /api/v1/transactions/summary?month=2026-12` gives the month's spending, income, spending per category and the first month with any entry. Transfers and deleted entries never count.
 - The budget bar and "Set budget" come with budgets in Phase 8, as the owner chose.
 - 158 backend tests, 249 app tests and 42 design tests; Expo's 20 checks pass. Every figure in the Home tests is worked out by hand in their comments.
+
+## Phase 8a so far (budgets)
+
+- One overall monthly budget and one per expense category, each carrying on from a chosen month until changed. Earlier months keep theirs; Remove stops a budget from a month on. A new `budgets` table and `GET`/`PUT /api/v1/budgets`.
+- Budgets tab: what's left ("₹13,520 left of ₹35,000"), about how much a day until the month ends (rounded half up to whole rupees), or the amount over; each category budget against its spending; past months with their own budgets; "Decide what’s enough" when there are none.
+- Set a budget uses last month's spending as a guide, and starts this month or up to 11 months ahead.
+- Home shows the mockup's pace bar (spent of the budget, a marker for the month so far, what's left or over), or "Set a monthly budget to see what’s left to spend." The categories list says "₹8,000 budget".
+- Waiting entries already count against budgets. Setting a budget needs a connection.
+- 164 backend tests, 263 app tests and 42 design tests; Expo's 20 checks pass.
 
 ## Technical debt and bugs
 
