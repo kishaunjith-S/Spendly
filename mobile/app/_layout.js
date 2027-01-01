@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { session } from '../src/auth/session';
+import { useSyncTriggers } from '../src/offline/useOffline';
 import { ToastProvider } from '../src/components/Toast';
 import { HistoryFiltersProvider } from '../src/transactions/filters';
 import { useSession } from '../src/auth/useSession';
@@ -16,6 +17,12 @@ import { useTheme } from '../src/theme/useTheme';
 SplashScreen.preventAutoHideAsync();
 
 const refused = (error) => error?.response?.status >= 400 && error.response.status < 500;
+
+/** Keeps the queue of waiting entries uploading while someone is logged in. */
+function SyncTriggers() {
+  useSyncTriggers();
+  return null;
+}
 
 export default function RootLayout() {
   const theme = useTheme();
@@ -47,6 +54,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SyncTriggers />
       <ToastProvider>
       <HistoryFiltersProvider resetKey={status}>
       <StatusBar style={theme.name === 'dark' ? 'light' : 'dark'} />

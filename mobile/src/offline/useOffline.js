@@ -1,0 +1,125 @@
+// Saving, changing and undoing income and expenses through the queue, so they work offline,
+// plus the hooks that keep the queue on screen and moving.
+import NetInfo from '@react-native-community/netinfo';
+import { onlineManager, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { afterMoneyChange } from '../api/transactions';
+import { useSession } from '../auth/useSession';
+import { queue } from './queue';
+import { sync } from './sync';
+
+const entryRows = async (userId, entryId) => (await queue.list(userId)).filter((r) => r.entryId === entryId);
+
+// A row can still be changed in place if the server can't have it: never tried, or refused.
+const changeable = (row) => row.op !== 'delete' && row.status !== 'sending'
+  && (row.status === 'needs_attention' || row.attempts === 0);
+
+// Queue changes run one after another, so two quick taps can't both read the queue before
+// either writes (which would queue two deletes for one Undo).
+let chain = Promise.resolve();
+function oneAtATime(work) {
+  return (...args) => {
+    const next = chain.then(() => work(...args));
+    chain = next.catch(() => {});
+    return next;
+  };
+}
+
+export const offline = {
+  /** A new income or expense: queued, then sent if there's a connection. */
+  save: oneAtATime(async (userId, body) => {
+    await queue.add(userId, { entryId: body.id, op: 'create', body });
+    sync.run(userId);
+  }),
+
+  /**
+   * A change to an entry that still has queued rows. If its last row can't have reached the server,
+   * that row is changed; otherwise an update goes after it (the sender gives it the right version).
+   */
+  change: oneAtATime(async (userId, entryId, fields) => {
+    const rows = await entryRows(userId, entryId);
+    const last = rows[rows.length - 1];
+    if (!last) return false;
+    const version = last.serverVersion ?? last.body.version ?? 0;
+    if (changeable(last)) {
+      const body = { ...last.body, ...fields, ...(last.op === 'update' || last.serverVersion != null ? { version } : {}) };
+      await queue.update(last.seq, { body, status: 'waiting', problem: null, nextAt: 0 });
+    } else {
+      const { id, version: ignored, reopenedAccounts, ...was } = last.body; // eslint-disable-line no-unused-vars
+      await queue.add(userId, { entryId, op: 'update', body: { ...was, ...fields, version } });
+    }
+    sync.run(userId);
+    return true;
+  }),
+
+  /**
+   * Takes back an entry this phone saved. If the server can't have it, its rows are simply removed;
+   * otherwise one delete is queued (after any rows still waiting), and kept until it's confirmed.
+   */
+  undo: oneAtATime(async (userId, entryId) => {
+    const rows = await entryRows(userId, entryId);
+    const create = rows.find((r) => r.op === 'create');
+    if (create && changeable(create)) {
+      await queue.removeEntry(userId, entryId);
+    } else if (!rows.some((r) => r.op === 'delete')) {
+      await queue.add(userId, { entryId, op: 'delete', body: { id: entryId } });
+      sync.run(userId);
+    }
+  }),
+};
+
+/** The logged-in person's queued rows, kept up to date; null until first read. */
+export function useQueue() {
+  const { userId } = useSession();
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    if (!userId) return setRows([]);
+    let current = true;
+    const read = () => queue.list(userId).then((next) => { if (current) setRows(next); });
+    read();
+    const stop = queue.subscribe(read);
+    return () => { current = false; stop(); };
+  }, [userId]);
+  return rows;
+}
+
+/** Whether the phone has a connection, as NetInfo last said. */
+export function useOnline() {
+  const [online, setOnline] = useState(true);
+  useEffect(() => NetInfo.addEventListener((state) => setOnline(isOnline(state))), []);
+  return online;
+}
+
+const isOnline = (state) => Boolean(state.isConnected) && state.isInternetReachable !== false;
+
+/**
+ * Keeps the queue moving while someone is logged in: on app open, when the connection returns, and
+ * when the app comes back to the front. After each upload, balances and History reload.
+ */
+export function useSyncTriggers() {
+  const { status, userId } = useSession();
+  const queryClient = useQueryClient();
+  const active = status === 'signedIn' ? userId : null;
+
+  useEffect(() => {
+    if (!active) return undefined;
+    let online = true;
+    queue.resetSending(active).then(() => sync.run(active));
+    const stopNet = NetInfo.addEventListener((state) => {
+      const now = isOnline(state);
+      onlineManager.setOnline(now);
+      if (now && !online) sync.run(active);
+      online = now;
+    });
+    const stopApp = AppState.addEventListener('change', (next) => { if (next === 'active') sync.run(active); });
+    const stopSent = sync.onSent(() => { afterMoneyChange(queryClient); });
+    return () => {
+      stopNet();
+      stopApp.remove();
+      stopSent();
+      sync.stop();
+    };
+  }, [active, queryClient]);
+}

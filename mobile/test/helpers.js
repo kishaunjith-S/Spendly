@@ -43,3 +43,20 @@ export async function loggedIn(profile = PROFILE) {
     throw new Error(`Unexpected GET ${url}`);
   });
 }
+
+/**
+ * Retries an async check until it passes, letting the screen update in between. For checks that
+ * read the queue (an async read), which waitFor's callback can't do without overlapping act().
+ */
+export async function eventually(check, timeout = 3000) {
+  const { act } = require('expo-router/testing-library');
+  const end = Date.now() + timeout;
+  for (;;) {
+    try {
+      return await check();
+    } catch (error) {
+      if (Date.now() > end) throw error;
+      await act(() => new Promise((resolve) => { setTimeout(resolve, 20); }));
+    }
+  }
+}

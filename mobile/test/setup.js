@@ -31,9 +31,22 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => require('crypto').randomUUID
 // The queue's SQLite runs on Node's built-in SQLite, with a fresh database for every test.
 jest.mock('expo-sqlite', () => require('./fakeSqlite'));
 
+// The connection is up unless a test turns it off.
+jest.mock('@react-native-community/netinfo', () => require('./fakeNetInfo'));
+
+// A test ends only once its uploads have finished, so they never answer the next test's mocks.
+afterEach(async () => {
+  const { sync } = require('../src/offline/sync');
+  sync.stop();
+  await sync.__idle();
+  sync.stop(); // and no retry left waiting for later
+});
+
 beforeEach(() => {
   require('./fakeSqlite').__reset();
   require('../src/offline/db').__resetDb();
+  require('../src/offline/sync').sync.__reset();
+  require('./fakeNetInfo').__reset();
   const http = require('./mockHttp');
   Object.values(http).forEach((fn) => fn.mockReset());
   require('expo-secure-store').__store.clear();

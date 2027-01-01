@@ -170,6 +170,13 @@ export const sync = {
     clearTimeout(timer);
     timer = null;
   },
+  /** Tests only: resolves once nothing is being sent, or after a second if a request never answers. */
+  async __idle() {
+    const giveUp = Date.now() + 1000;
+    while (running && Date.now() < giveUp) {
+      await Promise.race([running.catch(() => {}), new Promise((resolve) => { setTimeout(resolve, 50); })]);
+    }
+  },
   /** Tests only. */
   __reset() {
     clearTimeout(timer);

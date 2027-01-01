@@ -1,15 +1,14 @@
 // Quick add: type an amount, tap a category, saved (the quickAdd and "more detail" mockups).
 // The phone's own number keyboard opens straight away, and the categories sit right under the
-// amount so the keyboard never covers them.
-import { useQueryClient } from '@tanstack/react-query';
+// amount so the keyboard never covers them. Every save goes into the queue on the phone first, so
+// it works the same with or without a connection, and uploads exactly once.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, TextInput, View } from 'react-native';
 
 import { useAccounts } from '../../src/api/accounts';
 import { quickCategories, useCategories } from '../../src/api/categories';
-import { isOffline, toApiError } from '../../src/api/errors';
-import { afterMoneyChange, reopenedNote, transactionsApi } from '../../src/api/transactions';
+import { reopenedNote } from '../../src/api/transactions';
 import { useSession } from '../../src/auth/useSession';
 import { AppText } from '../../src/components/AppText';
 import { Bottom } from '../../src/components/Bottom';
@@ -24,13 +23,14 @@ import { useToast } from '../../src/components/Toast';
 import { cleanTyped, readAmount, showTyped } from '../../src/money/amountInput';
 import { deviceTimeZone, todayIn } from '../../src/money/dates';
 import { newId } from '../../src/money/newId';
+import { offline } from '../../src/offline/useOffline';
+import { sync } from '../../src/offline/sync';
 import { lastAccount } from '../../src/transactions/lastAccount';
 import { accountOptions, categoryOptions, QuickDetails } from '../../src/transactions/QuickDetails';
 import { dayName } from '../../src/transactions/WhenField';
 import { useTheme } from '../../src/theme/useTheme';
 
 const KINDS = [{ id: 'expense', label: 'Expense' }, { id: 'income', label: 'Income' }];
-const OFFLINE = 'You’re offline. Try again when you’re connected.';
 const NEED_AMOUNT = 'Type an amount first';
 
 const emptyDetails = () => ({ categoryId: null, merchant: '', description: '', paymentMethod: null, notes: '' });
@@ -49,9 +49,8 @@ function Chip({ label, text, onPress }) {
 
 export default function Add() {
   const theme = useTheme();
-  const queryClient = useQueryClient();
   const toast = useToast();
-  const { user } = useSession();
+  const { userId } = useSession();
   const categories = useCategories();
   const accounts = useAccounts();
 
@@ -62,7 +61,6 @@ export default function Add() {
   const [more, setMore] = useState(false);
   const [details, setDetails] = useState(emptyDetails);
   const [problem, setProblem] = useState(null);
-  const [fieldErrors, setFieldErrors] = useState({});
   const [picking, setPicking] = useState(null); // 'account' or 'category'
   const box = useRef(null);
   const setAmount = (next) => {
@@ -71,11 +69,8 @@ export default function Add() {
     setAmountState(value);
   };
   const shake = useRef(new Animated.Value(0)).current;
-  const saving = useRef(new Map()); // id -> the save's promise, so Undo can wait for it
   const undone = useRef(new Set()); // ids whose Undo was tapped
-  // A save that got no answer (timed out or the connection dropped) may still have reached the
-  // server. Trying the same thing again reuses its ID, so the server can only record it once.
-  const unanswered = useRef(null); // { key, body }
+  const latest = useRef(null); // the ID of the last save, while its "Saved" toast may still be up
   const typedNow = useRef(''); // the amount as typed, read without waiting for a render
   const lastTap = useRef(0);
 
@@ -92,15 +87,15 @@ export default function Add() {
 
   // The account used last on this phone, else Cash, else the first open account.
   useEffect(() => {
-    if (accountId || !firstOpen || !user) return;
+    if (accountId || !firstOpen || !userId) return;
     let current = true;
-    lastAccount.get(user.id).then((remembered) => {
+    lastAccount.get(userId).then((remembered) => {
       if (!current) return;
       const pick = open.find((a) => a.id === remembered) ?? open.find((a) => a.defaultCash) ?? open[0];
       setAccountId((chosen) => chosen ?? pick.id);
     });
     return () => { current = false; };
-  }, [accountId, firstOpen, user]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accountId, firstOpen, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tiles = quickCategories(categories.data, kind);
   const account = open.find((a) => a.id === accountId);
@@ -111,81 +106,44 @@ export default function Add() {
       Animated.timing(shake, { toValue, duration: 60, useNativeDriver: true }))).start();
   };
 
-  const couldntUndo = () => toast.show({ message: 'Couldn’t undo. Delete it from History.' });
-  const noAnswer = (error) => ['timeout', 'network'].includes(toApiError(error).kind);
-
-  async function undo(body) {
-    const { id } = body;
+  const undo = (id) => {
     undone.current.add(id);
-    try {
-      await saving.current.get(id);
-    } catch (error) {
-      if (!noAnswer(error)) return; // the server refused it, so there is nothing to take back
-      // It may have been saved anyway: send it again with the same ID (saved at most once), then delete.
-      try {
-        await transactionsApi.create(body);
-      } catch {
-        return couldntUndo();
-      }
-    }
-    try {
-      await transactionsApi.remove(id);
-    } catch {
-      return couldntUndo();
-    }
-    if (unanswered.current?.body.id === id) {
-      unanswered.current = null;
-      setAmount('');
-      setProblem(null);
-    }
-    await afterMoneyChange(queryClient);
-  }
+    offline.undo(userId, id);
+  };
 
-  async function save(categoryId) {
+  // When the upload of the last save says an archived account was reopened, say so while its
+  // "Saved" toast can still be undone.
+  useEffect(() => sync.onSent((row, reply) => {
+    if (row.op !== 'create' || row.entryId !== latest.current || undone.current.has(row.entryId)) return;
+    const note = reopenedNote(reply?.reopenedAccounts);
+    if (note) toast.show({ message: `Saved.${note}`, actionLabel: 'Undo', onAction: () => undo(row.entryId) });
+  }), [userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function save(categoryId) {
     const typed = typedNow.current;
     // A second tap of a double tap finds the amount already cleared: ignore it quietly.
     if (typed === '' && Date.now() - lastTap.current < 1000) return;
     const { amount: value } = readAmount(typed);
     if (!value || value === '0.00') return nudge();
-    if (!categoryId || !accountId) return;
+    if (!categoryId || !accountId || !userId) return;
     lastTap.current = Date.now();
     const zone = deviceTimeZone();
-    const fields = {
-      type: kind, amount: value, categoryId, accountId,
+    const body = {
+      id: newId(), type: kind, amount: value, categoryId, accountId,
       merchant: details.merchant.trim() || null, description: details.description.trim() || null,
       paymentMethod: details.paymentMethod, notes: details.notes.trim() || null,
+      occurredAt: when.toISOString(), localDate: todayIn(zone, when), timeZone: zone,
     };
-    const key = JSON.stringify(fields);
-    const body = unanswered.current?.key === key ? unanswered.current.body
-      : { id: newId(), ...fields, occurredAt: when.toISOString(), localDate: todayIn(zone, when), timeZone: zone };
-    unanswered.current = null;
     setProblem(null);
-    setFieldErrors({});
     setAmount('');
-    // Shown at once, so logging feels instant; Undo waits for the save if it hasn't finished.
-    const promise = transactionsApi.create(body);
-    saving.current.set(body.id, promise);
-    const showSaved = (note = '') =>
-      toast.show({ message: note ? `Saved.${note}` : 'Saved', actionLabel: 'Undo', onAction: () => undo(body) });
-    showSaved();
-    try {
-      const saved = await promise;
-      if (user) lastAccount.set(user.id, accountId);
-      if (saved.reopenedAccounts?.length && !undone.current.has(body.id)) showSaved(reopenedNote(saved.reopenedAccounts));
-      if (more) {
-        setMore(false);
-        setDetails(emptyDetails());
-        setWhen(new Date());
-      }
-      await afterMoneyChange(queryClient);
-    } catch (error) {
-      if (undone.current.has(body.id)) return; // Undo deals with it
-      toast.hide();
-      if (noAnswer(error)) unanswered.current = { key, body };
-      setAmount((current) => current || typed);
-      const apiError = toApiError(error);
-      setProblem(isOffline(error) ? OFFLINE : apiError.title);
-      setFieldErrors(apiError.fieldErrors ?? {});
+    latest.current = body.id;
+    offline.save(userId, body);
+    lastAccount.set(userId, accountId);
+    toast.show({ message: 'Saved', actionLabel: 'Undo', onAction: () => undo(body.id) });
+    if (more) {
+      setMore(false);
+      setDetails(emptyDetails());
+      setWhen(new Date());
     }
   }
 
@@ -236,7 +194,7 @@ export default function Add() {
       {more ? (
         <>
           <QuickDetails kind={kind} values={{ ...details, accountId, when }} categories={categories.data}
-            accounts={accounts.data?.accounts} errors={fieldErrors}
+            accounts={accounts.data?.accounts} errors={{}}
             onChange={(next) => {
               const { accountId: nextAccount, when: nextWhen, ...rest } = next;
               setAccountId(nextAccount);
