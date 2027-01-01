@@ -3,6 +3,7 @@ package app.spendly.transaction;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -56,6 +57,33 @@ class TransactionSearch {
         var totals = new ArrayList<DayTotal>();
         for (var date : dates) totals.add(byDate.getOrDefault(date, new DayTotal(date, money(null), money(null))));
         return totals;
+    }
+
+    /** One category's spending in a month. */
+    record CategorySpending(UUID categoryId, BigDecimal spending) {}
+
+    /** Home's month: spending and income by local date, and spending per category, largest first. */
+    record Summary(YearMonth month, BigDecimal spending, BigDecimal income, List<CategorySpending> categories,
+            YearMonth firstMonth) {}
+
+    Summary summary(UUID userId, YearMonth month) {
+        var params = new MapSqlParameterSource().addValue("user", userId)
+                .addValue("from", Date.valueOf(month.atDay(1))).addValue("to", Date.valueOf(month.atEndOfMonth()));
+        var inMonth = "t.user_id = :user and t.deleted_at is null and t.local_date between :from and :to";
+        var totals = jdbc.queryForMap("""
+                select coalesce(sum(t.amount) filter (where t.type = 'expense'), 0) as spending,
+                       coalesce(sum(t.amount) filter (where t.type = 'income'), 0) as income
+                from transactions t where\s""" + inMonth, params);
+        var categories = jdbc.query("""
+                select t.category_id, sum(t.amount) as spending from transactions t
+                where %s and t.type = 'expense'
+                group by t.category_id order by spending desc, t.category_id""".formatted(inMonth), params,
+                (rs, n) -> new CategorySpending(rs.getObject(1, UUID.class), money(rs.getBigDecimal(2))));
+        var first = jdbc.queryForObject(
+                "select min(t.local_date) from transactions t where t.user_id = :user and t.deleted_at is null",
+                params, Date.class);
+        return new Summary(month, money((BigDecimal) totals.get("spending")), money((BigDecimal) totals.get("income")),
+                categories, first == null ? null : YearMonth.from(first.toLocalDate()));
     }
 
     long count(UUID userId, TransactionQuery q) {

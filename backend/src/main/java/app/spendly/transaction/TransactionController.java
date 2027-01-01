@@ -3,6 +3,8 @@ package app.spendly.transaction;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.UUID;
 
@@ -80,10 +82,12 @@ class TransactionController {
     static final int MAX_PAGE_SIZE = 100;
 
     private final TransactionService transactions;
+    private final TransactionSearch search;
     private final UserService users;
 
-    TransactionController(TransactionService transactions, UserService users) {
+    TransactionController(TransactionService transactions, TransactionSearch search, UserService users) {
         this.transactions = transactions;
+        this.search = search;
         this.users = users;
     }
 
@@ -143,6 +147,24 @@ class TransactionController {
     @GetMapping("/count")
     Count count(@AuthenticationPrincipal Jwt jwt, @RequestParam MultiValueMap<String, String> params) {
         return new Count(transactions.count(users.current(jwt).getId(), TransactionQuery.of(params)));
+    }
+
+    /** Home: one month's spending, income and spending per category. month is such as 2026-12. */
+    @GetMapping("/summary")
+    TransactionSearch.Summary summary(@AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) String month) {
+        return search.summary(users.current(jwt).getId(), month(month));
+    }
+
+    private static YearMonth month(String raw) {
+        if (raw != null && raw.matches("\\d{4}-\\d{2}")) {
+            try {
+                return YearMonth.parse(raw);
+            } catch (DateTimeParseException e) {
+                // a month such as 2026-13: refused below
+            }
+        }
+        throw new FieldProblem("month", "Use a month such as 2026-12.");
     }
 
     @PutMapping("/{id}")

@@ -1,5 +1,5 @@
-// What the phone keeps for viewing offline: accounts, categories and the first page of the plain
-// History list, saved with TanStack Query's persister in expo-sqlite's key-value store. The saved
+// What the phone keeps for viewing offline: accounts, categories, Home's months and the first page
+// of the plain History list, saved with TanStack Query's persister in expo-sqlite's key-value store. The saved
 // copy is stamped with the person's ID, so someone else logging in never sees it, and logging out
 // removes it. It never holds the queue, which lives in its own table (queue.js).
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
@@ -15,7 +15,9 @@ export function keepOffline(query) {
   if (query.state.status !== 'success') return false;
   const [kind, part, params] = query.queryKey;
   if (kind === 'accounts' || kind === 'categories') return true;
-  return kind === 'transactions' && part === 'pages' && JSON.stringify(params) === PLAIN_HISTORY;
+  if (kind !== 'transactions') return false;
+  if (part === 'summary' || part === 'recent') return true; // Home's months
+  return part === 'pages' && JSON.stringify(params) === PLAIN_HISTORY;
 }
 
 /** History keeps only its first page: the most recent entries. */

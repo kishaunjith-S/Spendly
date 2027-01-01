@@ -34,12 +34,15 @@ export async function loggedIn(profile = PROFILE) {
       throw new Error(`Unexpected ${method.toUpperCase()} ${url}`);
     });
   }
-  http.get.mockImplementation(async (url) => {
+  http.get.mockImplementation(async (url, config) => {
     if (url === '/api/v1/me') return { data: profile };
     if (url === '/api/v1/health') return { data: { status: 'UP' } };
     if (url === '/api/v1/accounts') return { data: { accounts: [], total: '0.00', cardDues: '0.00' } };
     if (url === '/api/v1/categories') return { data: { categories: CATEGORIES } };
     if (url === '/api/v1/transactions') return { data: EMPTY_PAGE };
+    if (url === '/api/v1/transactions/summary') {
+      return { data: { month: config.params.month, spending: '0.00', income: '0.00', categories: [], firstMonth: null } };
+    }
     throw new Error(`Unexpected GET ${url}`);
   });
 }

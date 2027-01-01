@@ -4,9 +4,9 @@ Last updated: 1 January 2027
 
 | | |
 |---|---|
-| Current phase | 6. Recording money |
-| Status | Phase 6 [design](superpowers/specs/2026-12-30-phase-6-transactions-design.md) approved on 30 December 2026. 6a merged ([pull request 6](https://github.com/kishaunjith-S/Spendly/pull/6)), 6b merged ([pull request 7](https://github.com/kishaunjith-S/Spendly/pull/7)). 6c (saving while offline) built on branch `phase-6c-offline` from its [plan](superpowers/plans/2027-01-01-phase-6c-offline.md); whole-branch review next |
-| Next task | Review 6c, then the owner's flight-mode check on the phone (Phase 6's "done when"), then the 6c pull request. Phase 7 only after the owner approves |
+| Current phase | 7. Home |
+| Status | Phase 6 merged ([pull requests 6](https://github.com/kishaunjith-S/Spendly/pull/6), [7](https://github.com/kishaunjith-S/Spendly/pull/7), [8](https://github.com/kishaunjith-S/Spendly/pull/8) and the flight-mode test in [9](https://github.com/kishaunjith-S/Spendly/pull/9)). Phase 7 [design](superpowers/specs/2027-01-01-phase-7-home-design.md) approved on 1 January 2027 and built on branch `phase-7-home` |
+| Next task | The owner looks at Home on the phone, then the Phase 7 pull request. Phase 8 (budgets, insights, export, production) only after the owner approves |
 
 ## Completed
 
@@ -178,7 +178,7 @@ From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-des
 - Categories, from Settings: add your own with 24 ready-made icons and 6 colours, rename, change the icon or colour, archive and restore. Past expenses keep an archived category. The two Other categories can't be archived.
 - 152 backend tests, 184 app tests and 42 design tests; Expo's 20 checks pass.
 
-## Phase 6c so far (saving while offline)
+## Phase 6c (saving while offline), merged
 
 - Quick add always saves into a queue on the phone first (SQLite), so it works the same with no connection and uploads later, exactly once: the server recognises an ID it has already saved.
 - Uploads go one at a time, oldest first, on app open, after each save, when the connection returns and when the app comes back to the front. After a network or server error they wait 2 seconds, then 4, 8 and so on, up to 5 minutes.
@@ -190,6 +190,15 @@ From the approved [design](superpowers/specs/2026-12-30-phase-6-transactions-des
 - Moving money, and changing entries already on the server, still need a connection, as planned.
 - After the whole-branch review: logging out stops every upload for that person, so nothing of theirs can go out with the next person's login; uploads start at once when the connection returns or the app opens; a double-tapped Undo, or deleting an entry whose edit was refused, leaves nothing stuck; "Fix this expense" has Edit all details; and edits can't slip in while a row is being sent.
 - 152 backend tests (no backend changes), 234 app tests and 42 design tests; Expo's 20 checks pass.
+
+## Phase 7 so far (Home)
+
+- Home now matches the mockups: the total balance on navy, a month picker (never past this month, never before the first entry; tapping the month returns to this month) and "Spent ₹X" for the month.
+- "Where it went" shows the month's top five spending categories as bars, with "See all categories". Tapping one opens History filtered to that category and month. "Recent" shows the month's five newest, with "See all".
+- Waiting entries are already in Spent, the categories and Recent, and Home's months are kept for viewing offline.
+- A new `GET /api/v1/transactions/summary?month=2026-12` gives the month's spending, income, spending per category and the first month with any entry. Transfers and deleted entries never count.
+- The budget bar and "Set budget" come with budgets in Phase 8, as the owner chose.
+- 158 backend tests, 249 app tests and 42 design tests; Expo's 20 checks pass. Every figure in the Home tests is worked out by hand in their comments.
 
 ## Technical debt and bugs
 
