@@ -17,6 +17,11 @@ export const transactionsApi = {
   // indexes: null sends categoryId=a&categoryId=b, which the server reads as a list.
   page: (page, params = {}) => authedApi.get('/api/v1/transactions',
     { params: { ...params, page, size: PAGE_SIZE }, paramsSerializer: { indexes: null } }).then(data),
+  /** Home's month: spending, income and spending per category. month is 'YYYY-MM'. */
+  summary: (month) => authedApi.get('/api/v1/transactions/summary', { params: { month } }).then(data),
+  /** Home's Recent: the five newest in the month. */
+  recent: ({ from, to }) => authedApi.get('/api/v1/transactions',
+    { params: { from, to, sort: 'newest', page: 0, size: 5 } }).then(data),
   count: (params = {}) => authedApi.get('/api/v1/transactions/count',
     { params, paramsSerializer: { indexes: null } }).then(data),
 };
@@ -41,6 +46,16 @@ export function useTransactionPages(params = {}) {
 export function useTransactionCount(params, { enabled = true } = {}) {
   return useQuery({ queryKey: [...TRANSACTIONS_KEY, 'count', params], queryFn: () => transactionsApi.count(params),
     enabled, select: (result) => result.count });
+}
+
+/** Home's figures for a month (see withPendingSummary for waiting entries). */
+export function useSummary(month) {
+  return useQuery({ queryKey: [...TRANSACTIONS_KEY, 'summary', month], queryFn: () => transactionsApi.summary(month) });
+}
+
+/** The month's five newest transactions, from the server. range: { from, to } of the month. */
+export function useRecent(month, range) {
+  return useQuery({ queryKey: [...TRANSACTIONS_KEY, 'recent', month], queryFn: () => transactionsApi.recent(range) });
 }
 
 export function useTransaction(id, { enabled = true } = {}) {

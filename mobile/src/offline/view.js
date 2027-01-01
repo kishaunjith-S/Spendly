@@ -160,3 +160,51 @@ export function nounFor(kind, n) {
   if (kind === 'expense') return n === 1 ? 'expense' : 'expenses';
   return n === 1 ? 'entry' : 'entries';
 }
+
+/** What an entry adds to a month: spending (expenses) or income, in paise, by category. */
+function monthEffect(t, month) {
+  if (!t || !t.amount || !t.localDate?.startsWith(`${month}-`)) return null;
+  if (t.type !== 'expense' && t.type !== 'income') return null;
+  return { type: t.type, categoryId: t.categoryId ?? null, paise: toPaise(t.amount) };
+}
+
+/**
+ * Home's month (see the server's summary) with waiting entries in it: each entry as it will be
+ * counts instead of as the server has it. Categories stay largest first, and one that reaches zero
+ * goes. With no summary loaded yet (offline from the start), it starts from nothing.
+ */
+export function withPendingSummary(loaded, pending, month) {
+  const summaryOfMonth = Array.isArray(loaded?.categories) ? loaded : undefined; // anything else isn't one
+  const base = summaryOfMonth ?? { month, spending: '0.00', income: '0.00', categories: [], firstMonth: null };
+  if (!pending?.size) return summaryOfMonth;
+  let spending = toPaise(base.spending);
+  let income = toPaise(base.income);
+  const byCategory = new Map(base.categories.map((c) => [c.categoryId, toPaise(c.spending)]));
+  let firstMonth = base.firstMonth;
+  const apply = (effect, sign) => {
+    if (!effect) return;
+    if (effect.type === 'income') {
+      income += sign * effect.paise;
+      return;
+    }
+    spending += sign * effect.paise;
+    byCategory.set(effect.categoryId, (byCategory.get(effect.categoryId) ?? 0n) + sign * effect.paise);
+  };
+  for (const p of pending.values()) {
+    const shown = final(p);
+    apply(monthEffect(shown, month), 1n);
+    apply(monthEffect(p.server, month), -1n);
+    const first = shown?.localDate ? shown.localDate.slice(0, 7) : null;
+    if (first && (!firstMonth || first < firstMonth)) firstMonth = first;
+  }
+  const categories = [...byCategory].filter(([, paise]) => paise > 0n)
+    .sort(([a, x], [b, y]) => (x === y ? String(a).localeCompare(String(b)) : (y > x ? 1 : -1)))
+    .map(([categoryId, paise]) => ({ categoryId, spending: fromPaise(paise) }));
+  return { ...base, spending: fromPaise(spending), income: fromPaise(income), categories, firstMonth };
+}
+
+/** Home's Recent: the month's five newest, with waiting entries in place (see withPending). */
+export function withPendingRecent(page, pending, month) {
+  const pages = withPending(Array.isArray(page?.items) ? [page] : undefined, pending, { insert: true }) ?? [];
+  return pages.flatMap((p) => p.items).filter((t) => t.localDate?.startsWith(`${month}-`)).slice(0, 5);
+}
