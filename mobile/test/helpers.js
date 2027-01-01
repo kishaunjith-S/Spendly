@@ -40,6 +40,7 @@ export async function loggedIn(profile = PROFILE) {
     if (url === '/api/v1/accounts') return { data: { accounts: [], total: '0.00', cardDues: '0.00' } };
     if (url === '/api/v1/categories') return { data: { categories: CATEGORIES } };
     if (url === '/api/v1/transactions') return { data: EMPTY_PAGE };
+    if (url === '/api/v1/budgets') return { data: { month: config.params.month, overall: null, categories: [] } };
     if (url === '/api/v1/transactions/summary') {
       return { data: { month: config.params.month, spending: '0.00', income: '0.00', categories: [], firstMonth: null } };
     }

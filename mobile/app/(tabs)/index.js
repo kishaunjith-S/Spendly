@@ -9,6 +9,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAccounts } from '../../src/api/accounts';
+import { budgetFor, useBudgets } from '../../src/api/budgets';
+import { budgetState, monthPassed } from '../../src/budgets/math';
 import { useCategories } from '../../src/api/categories';
 import { useRecent, useSummary } from '../../src/api/transactions';
 import { useSession } from '../../src/auth/useSession';
@@ -17,9 +19,10 @@ import { Button } from '../../src/components/Button';
 import { EmptyState } from '../../src/components/EmptyState';
 import { Icon } from '../../src/components/Icon';
 import { Notice } from '../../src/components/Notice';
+import { MonthPicker } from '../../src/components/MonthPicker';
 import { TextButton } from '../../src/components/TextButton';
-import { deviceTimeZone, todayIn } from '../../src/money/dates';
-import { monthLabel, monthOf, monthRange, shiftMonth } from '../../src/money/months';
+import { deviceTimeZone, formatDate, todayIn } from '../../src/money/dates';
+import { monthLabel, monthOf, monthRange } from '../../src/money/months';
 import { SyncBanner } from '../../src/offline/SyncBanner';
 import { useAccountsWithPending, usePending } from '../../src/offline/useOffline';
 import { withPendingRecent, withPendingSummary } from '../../src/offline/view';
@@ -28,30 +31,6 @@ import { TransactionRow } from '../../src/transactions/TransactionRow';
 import { useTheme } from '../../src/theme/useTheme';
 
 const TOP = 5;
-
-/** ‹ December 2026 ›: never past this month, never before the first month with an entry. */
-function MonthPicker({ month, thisMonth, firstMonth, onChange }) {
-  const theme = useTheme();
-  const canGoBack = Boolean(firstMonth) && month > firstMonth;
-  const canGoOn = month < thisMonth;
-  const arrow = (label, name, enabled, step) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !enabled }}
-      disabled={!enabled} onPress={() => onChange(shiftMonth(month, step))} hitSlop={8}
-      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: enabled ? 1 : 0.35 }}>
-      <Icon name={name} color={theme.colors.onHero} />
-    </Pressable>
-  );
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -12 }}>
-      {arrow('Previous month', 'back', canGoBack, -1)}
-      <Pressable accessibilityRole="button" accessibilityLabel={`${monthLabel(month)}. Shows this month.`}
-        onPress={() => onChange(thisMonth)} style={{ minHeight: 44, justifyContent: 'center' }}>
-        <AppText variant="strong" color="onHero">{monthLabel(month)}</AppText>
-      </Pressable>
-      {arrow('Next month', 'next', canGoOn, 1)}
-    </View>
-  );
-}
 
 /** One category's bar, sized against the month's largest. */
 function CategoryBar({ name, spending, largest, onPress }) {
@@ -74,10 +53,43 @@ function CategoryBar({ name, spending, largest, onPress }) {
   );
 }
 
+/** The mockup's pace: Spent of the budget, a bar with a marker for the month so far, and what's left. */
+function BudgetPace({ amount, spent, today, month }) {
+  const theme = useTheme();
+  const state = budgetState(amount, spent, today, month);
+  const used = Math.min(Number(spent) / Number(amount), 1); // display only
+  const passed = today ? monthPassed(today) : null;
+  return (
+    <View style={{ gap: theme.space.xs }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <AppText variant="strong" color="onHero">{`Spent ${formatRupees(spent)}`}</AppText>
+        <AppText color="onHeroMuted">{`of ${formatRupees(amount)}`}</AppText>
+      </View>
+      <View style={{ height: 10, borderRadius: theme.radius.pill, backgroundColor: theme.colors.heroQuiet }}>
+        <View style={{ width: `${used * 100}%`, height: 10, borderRadius: theme.radius.pill,
+          backgroundColor: state.over ? theme.colors.alert : theme.colors.action }} />
+        {passed !== null ? (
+          <View style={{ position: 'absolute', left: `${passed * 100}%`, top: -3, width: 2, height: 16,
+            backgroundColor: theme.colors.onHero }} />
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <AppText variant="small" color="onHeroMuted">
+          {today ? `${formatDate(today).split(' ').slice(0, 2).join(' ')}, ${Math.round(passed * 100)}% of the month` : ''}
+        </AppText>
+        <AppText variant="strong" color="onHero">
+          {state.over ? `${formatRupees(state.over)} over` : `${formatRupees(state.left)} left`}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
 export default function Home() {
   const theme = useTheme();
   const { user } = useSession();
-  const thisMonth = monthOf(todayIn(deviceTimeZone()));
+  const today = todayIn(deviceTimeZone());
+  const thisMonth = monthOf(today);
   const [picked, setPicked] = useState(null); // null: this month, even after midnight on the 1st
   const month = picked ?? thisMonth;
   const range = useMemo(() => monthRange(month), [month]);
@@ -89,6 +101,8 @@ export default function Home() {
   const categories = useCategories({ includeArchived: true }); // past months keep archived ones
   const pending = usePending();
   const summaryQuery = useSummary(month);
+  const budgets = useBudgets(month);
+  const overall = budgetFor(budgets.data, null);
   const recentQuery = useRecent(month, range);
   const summary = useMemo(() => withPendingSummary(summaryQuery.data, pending, month),
     [summaryQuery.data, pending, month]);
@@ -141,9 +155,12 @@ export default function Home() {
               <Icon name="person" color={theme.colors.onHero} />
             </Pressable>
           </View>
-          <MonthPicker month={month} thisMonth={thisMonth} firstMonth={summary?.firstMonth ?? null} onChange={choose} />
+          <MonthPicker onHero month={month} thisMonth={thisMonth} firstMonth={summary?.firstMonth ?? null} onChange={choose} />
           {summary ? (
-            spent ? (
+            overall ? (
+              <BudgetPace amount={overall.amount} spent={summary.spending} today={onThisMonth ? today : null}
+                month={month} />
+            ) : spent ? (
               <AppText variant="strong" color="onHero">{`Spent ${formatRupees(summary.spending)}`}</AppText>
             ) : (
               <AppText color="onHeroMuted">
@@ -166,6 +183,12 @@ export default function Home() {
           ) : null}
 
           <SyncBanner pending={pending} />
+
+          {budgets.data && !overall && onThisMonth ? (
+            <Notice title="Set a monthly budget to see what’s left to spend.">
+              <TextButton align="start" label="Set budget" onPress={() => router.push(`/budget?category=overall&month=${month}`)} />
+            </Notice>
+          ) : null}
 
           {shownCategories.length ? (
             <View>
