@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
@@ -14,6 +15,9 @@ import { TextButton } from '../src/components/TextButton';
 import { session } from '../src/auth/session';
 import { timeZoneLabel } from '../src/auth/timeZones';
 import { useSession } from '../src/auth/useSession';
+import { LogoutSheet } from '../src/offline/LogoutSheet';
+import { usePending } from '../src/offline/useOffline';
+import { summary } from '../src/offline/view';
 
 // Settings as in the mockup: you, then your money, then your login, with Log out and Delete at the foot.
 // Rows for things not built yet (categories, export, privacy policy, help) arrive with those phases.
@@ -22,6 +26,14 @@ export default function Settings() {
   const { changed } = useLocalSearchParams();
   const accounts = useAccounts();
   const openCount = accounts.data?.accounts.length;
+  const pending = usePending();
+  const [asking, setAsking] = useState(false);
+  // Entries that haven't synced are never left behind without a warning first.
+  const logOut = () => {
+    const { waiting, attention } = summary(pending);
+    if (waiting + attention > 0) setAsking(true);
+    else session.signOut();
+  };
 
   return (
     <Screen back>
@@ -50,9 +62,10 @@ export default function Settings() {
       </View>
 
       <Bottom>
-        <Button tone="quiet" label="Log out" onPress={() => session.signOut()} />
+        <Button tone="quiet" label="Log out" onPress={logOut} />
         <TextButton label="Delete my account" color="alert" onPress={() => router.push('/delete-account')} />
       </Bottom>
+      <LogoutSheet visible={asking} pending={pending} onClose={() => setAsking(false)} />
     </Screen>
   );
 }

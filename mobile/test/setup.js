@@ -31,6 +31,9 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => require('crypto').randomUUID
 // The queue's SQLite runs on Node's built-in SQLite, with a fresh database for every test.
 jest.mock('expo-sqlite', () => require('./fakeSqlite'));
 
+// What the app keeps for offline viewing, in memory.
+jest.mock('expo-sqlite/kv-store', () => require('./fakeKvStore'));
+
 // The connection is up unless a test turns it off.
 jest.mock('@react-native-community/netinfo', () => require('./fakeNetInfo'));
 
@@ -47,6 +50,7 @@ beforeEach(() => {
   require('../src/offline/db').__resetDb();
   require('../src/offline/sync').sync.__reset();
   require('./fakeNetInfo').__reset();
+  require('./fakeKvStore').__reset();
   require('@tanstack/react-query').onlineManager.setOnline(true);
   const http = require('./mockHttp');
   Object.values(http).forEach((fn) => fn.mockReset());

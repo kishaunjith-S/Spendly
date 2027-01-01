@@ -2,12 +2,14 @@
 // Logged-out people only reach the (auth) screens; logged-in people only the rest.
 import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, useFonts } from '@expo-google-fonts/figtree';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { persistQueryClientRestore, persistQueryClientSave, persistQueryClientSubscribe } from '@tanstack/react-query-persist-client';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { session } from '../src/auth/session';
+import { CACHE_AGE_MS, clearCache, persistOptions } from '../src/offline/persist';
 import { useSyncTriggers } from '../src/offline/useOffline';
 import { ToastProvider } from '../src/components/Toast';
 import { HistoryFiltersProvider } from '../src/transactions/filters';
@@ -26,10 +28,11 @@ function SyncTriggers() {
 
 export default function RootLayout() {
   const theme = useTheme();
-  const { status, needsSetup } = useSession();
+  const { status, needsSetup, userId } = useSession();
   const [queryClient] = useState(() => new QueryClient({
     // A refusal (4xx) comes back the same however often it's asked, so show it at once.
-    defaultOptions: { queries: { retry: (failures, error) => !refused(error) && failures < 3 } },
+    // Kept as long as the offline copy, so a restored copy isn't thrown away early.
+    defaultOptions: { queries: { retry: (failures, error) => !refused(error) && failures < 3, gcTime: CACHE_AGE_MS } },
   }));
   const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold });
   const ready = (fontsLoaded || fontError) && status !== 'loading'; // if fonts fail, carry on with the system font
@@ -44,8 +47,29 @@ export default function RootLayout() {
 
   // Logging out must not leave one person's cached data on screen for the next.
   useEffect(() => {
-    if (status === 'signedOut') queryClient.clear();
+    if (status === 'signedOut') {
+      queryClient.clear();
+      clearCache();
+    }
   }, [status, queryClient]);
+
+  // Logged in, the data is also kept on the phone for viewing offline, stamped with who it belongs
+  // to: restored first (newer data from the server always wins), then saved as it changes.
+  useEffect(() => {
+    if (!userId) return undefined;
+    const options = { queryClient, ...persistOptions(userId) };
+    let stop = null;
+    let current = true;
+    persistQueryClientRestore(options).catch(() => {}).then(() => {
+      if (!current) return;
+      stop = persistQueryClientSubscribe(options);
+      persistQueryClientSave(options); // what loaded while restoring is saved too, not only later changes
+    });
+    return () => {
+      current = false;
+      stop?.();
+    };
+  }, [userId, queryClient]);
 
   if (!ready) return null;
   const signedIn = status === 'signedIn';

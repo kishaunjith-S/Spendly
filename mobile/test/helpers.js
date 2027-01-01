@@ -48,15 +48,22 @@ export async function loggedIn(profile = PROFILE) {
  * Retries an async check until it passes, letting the screen update in between. For checks that
  * read the queue (an async read), which waitFor's callback can't do without overlapping act().
  */
-export async function eventually(check, timeout = 3000) {
+export async function eventually(check, { timeout = 3000 } = {}) {
   const { act } = require('expo-router/testing-library');
-  const end = Date.now() + timeout;
+  // renderRouter turns on Jest's fake timers, so time is moved on by hand; otherwise it's real.
+  const fake = () => Boolean(setTimeout.clock);
+  const step = 20;
+  let waited = 0;
   for (;;) {
     try {
       return await check();
     } catch (error) {
-      if (Date.now() > end) throw error;
-      await act(() => new Promise((resolve) => { setTimeout(resolve, 20); }));
+      if (waited > timeout) throw error;
+      waited += step;
+      await act(async () => {
+        if (fake()) jest.advanceTimersByTime(step);
+        else await new Promise((resolve) => { setTimeout(resolve, step); });
+      });
     }
   }
 }

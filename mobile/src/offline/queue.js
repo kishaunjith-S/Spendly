@@ -68,6 +68,13 @@ export const queue = {
     changed();
   },
 
+  /** "Sync now": rows waiting to retry are sent at once instead. */
+  async retryNow(userId) {
+    const db = await getDb();
+    await db.runAsync("UPDATE queue SET next_at = 0 WHERE user_id = ? AND status = 'waiting'", [userId]);
+    changed();
+  },
+
   subscribe(listener) {
     listeners.add(listener);
     return () => listeners.delete(listener);
