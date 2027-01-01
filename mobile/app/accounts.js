@@ -2,7 +2,7 @@ import { formatRupees } from '@spendly/design';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { useAccounts } from '../src/api/accounts';
+import { useAccountsWithPending } from '../src/offline/useOffline';
 import { typeIcon, typeLabel } from '../src/accounts/types';
 import { AppText, Heading } from '../src/components/AppText';
 import { Button } from '../src/components/Button';
@@ -25,7 +25,7 @@ function AccountRows({ accounts }) {
 }
 
 export default function Accounts() {
-  const { data, error, isPending } = useAccounts({ includeArchived: true });
+  const { data, error, isPending } = useAccountsWithPending({ includeArchived: true });
   const open = data?.accounts.filter((a) => !a.archived) ?? [];
   const archived = data?.accounts.filter((a) => a.archived) ?? [];
 

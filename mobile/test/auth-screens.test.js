@@ -19,7 +19,8 @@ it('someone who is logged out sees Welcome', async () => {
 
 it('logging in opens Home and keeps the login', async () => {
   http.post.mockResolvedValue({ data: LOGIN });
-  http.get.mockResolvedValue({ data: PROFILE });
+  http.get.mockImplementation(async (url) => (url === '/api/v1/accounts'
+    ? { data: { accounts: [], total: '0.00', cardDues: '0.00' } } : { data: PROFILE }));
   await renderRouter('./app', { initialUrl: '/login' });
 
   await type('Email', 'meera@example.test');

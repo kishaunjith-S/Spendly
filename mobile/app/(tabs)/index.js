@@ -9,7 +9,8 @@ import { Icon } from '../../src/components/Icon';
 import { Notice } from '../../src/components/Notice';
 import { Screen } from '../../src/components/Screen';
 import { TextButton } from '../../src/components/TextButton';
-import { useAccounts } from '../../src/api/accounts';
+import { SyncBanner } from '../../src/offline/SyncBanner';
+import { useAccountsWithPending, usePending } from '../../src/offline/useOffline';
 import { useSession } from '../../src/auth/useSession';
 import { useTheme } from '../../src/theme/useTheme';
 
@@ -18,7 +19,9 @@ import { useTheme } from '../../src/theme/useTheme';
 export default function Home() {
   const theme = useTheme();
   const { user } = useSession();
-  const accounts = useAccounts();
+  // Entries waiting to upload are already in the total, so the screen agrees with History.
+  const accounts = useAccountsWithPending();
+  const pending = usePending();
   return (
     <Screen edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -35,6 +38,8 @@ export default function Home() {
           <TextButton align="start" label="Enter the code" onPress={() => router.push('/confirm-email')} />
         </Notice>
       ) : null}
+
+      <SyncBanner pending={pending} />
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/accounts')}
         accessibilityLabel={accounts.data ? `Total balance ${formatRupees(accounts.data.total)}. Opens your accounts.` : 'Your accounts'}>

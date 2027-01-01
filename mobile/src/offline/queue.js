@@ -14,7 +14,7 @@ function toRow(r) {
   return {
     seq: r.seq, entryId: r.entry_id, op: r.op, body: JSON.parse(r.body), status: r.status,
     attempts: r.attempts, nextAt: r.next_at, problem: r.problem ? JSON.parse(r.problem) : null,
-    serverVersion: r.server_version,
+    serverVersion: r.server_version, base: r.base ? JSON.parse(r.base) : null,
   };
 }
 
@@ -26,10 +26,11 @@ export const queue = {
     return rows.map(toRow);
   },
 
-  async add(userId, { entryId, op, body }) {
+  /** base: for an update or delete, the entry as the server has it before this row, for totals. */
+  async add(userId, { entryId, op, body, base = null }) {
     const db = await getDb();
-    await db.runAsync('INSERT INTO queue (user_id, entry_id, op, body, created_at) VALUES (?, ?, ?, ?, ?)',
-      [userId, entryId, op, JSON.stringify(body), Date.now()]);
+    await db.runAsync('INSERT INTO queue (user_id, entry_id, op, body, base, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [userId, entryId, op, JSON.stringify(body), base ? JSON.stringify(base) : null, Date.now()]);
     changed();
   },
 

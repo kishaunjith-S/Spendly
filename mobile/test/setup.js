@@ -47,6 +47,7 @@ beforeEach(() => {
   require('../src/offline/db').__resetDb();
   require('../src/offline/sync').sync.__reset();
   require('./fakeNetInfo').__reset();
+  require('@tanstack/react-query').onlineManager.setOnline(true);
   const http = require('./mockHttp');
   Object.values(http).forEach((fn) => fn.mockReset());
   require('expo-secure-store').__store.clear();

@@ -2,13 +2,15 @@
 // plus the hooks that keep the queue on screen and moving.
 import NetInfo from '@react-native-community/netinfo';
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { useAccount, useAccounts } from '../api/accounts';
 import { afterMoneyChange } from '../api/transactions';
 import { useSession } from '../auth/useSession';
 import { queue } from './queue';
 import { sync } from './sync';
+import { entryFromQueue, pendingEntries, withPendingBalances } from './view';
 
 const entryRows = async (userId, entryId) => (await queue.list(userId)).filter((r) => r.entryId === entryId);
 
@@ -47,8 +49,10 @@ export const offline = {
       const body = { ...last.body, ...fields, ...(last.op === 'update' || last.serverVersion != null ? { version } : {}) };
       await queue.update(last.seq, { body, status: 'waiting', problem: null, nextAt: 0 });
     } else {
+      // Once the rows before it are confirmed, the server has the entry as those rows leave it.
+      const base = entryFromQueue(rows, entryId)?.entry ?? null;
       const { id, version: ignored, reopenedAccounts, ...was } = last.body; // eslint-disable-line no-unused-vars
-      await queue.add(userId, { entryId, op: 'update', body: { ...was, ...fields, version } });
+      await queue.add(userId, { entryId, op: 'update', body: { ...was, ...fields, version }, base });
     }
     sync.run(userId);
     return true;
@@ -58,13 +62,15 @@ export const offline = {
    * Takes back an entry this phone saved. If the server can't have it, its rows are simply removed;
    * otherwise one delete is queued (after any rows still waiting), and kept until it's confirmed.
    */
-  undo: oneAtATime(async (userId, entryId) => {
+  undo: oneAtATime(async (userId, entryId, saved = null) => {
     const rows = await entryRows(userId, entryId);
     const create = rows.find((r) => r.op === 'create');
     if (create && changeable(create)) {
       await queue.removeEntry(userId, entryId);
     } else if (!rows.some((r) => r.op === 'delete')) {
-      await queue.add(userId, { entryId, op: 'delete', body: { id: entryId } });
+      // saved: the entry as this phone saved it, when no rows are left to say (already uploaded).
+      const base = rows.length ? entryFromQueue(rows, entryId)?.entry ?? null : saved;
+      await queue.add(userId, { entryId, op: 'delete', body: { id: entryId }, base });
       sync.run(userId);
     }
   }),
@@ -83,6 +89,34 @@ export function useQueue() {
     return () => { current = false; stop(); };
   }, [userId]);
   return rows;
+}
+
+/** The logged-in person's waiting entries (see view.js pendingEntries). */
+export function usePending() {
+  const rows = useQueue();
+  return useMemo(() => pendingEntries(rows ?? []), [rows]);
+}
+
+/** useAccounts, with waiting entries already added to balances, the total and card dues. */
+export function useAccountsWithPending(options) {
+  const accounts = useAccounts(options);
+  const pending = usePending();
+  const data = useMemo(() => withPendingBalances(accounts.data, pending), [accounts.data, pending]);
+  return { ...accounts, data };
+}
+
+/** useAccount for one account, with waiting entries added to its balance. */
+export function useAccountWithPending(id) {
+  const account = useAccount(id);
+  const pending = usePending();
+  const data = useMemo(() => {
+    if (!account.data) return account.data;
+    const one = account.data.account ?? account.data;
+    const list = withPendingBalances({ accounts: [one], total: one.balance, cardDues: '0.00' }, pending);
+    const balance = list.accounts[0].balance;
+    return account.data.account ? { ...account.data, account: { ...one, balance } } : { ...one, balance };
+  }, [account.data, pending]);
+  return { ...account, data };
 }
 
 /** Whether the phone has a connection, as NetInfo last said. */

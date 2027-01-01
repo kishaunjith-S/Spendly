@@ -106,9 +106,10 @@ export default function Add() {
       Animated.timing(shake, { toValue, duration: 60, useNativeDriver: true }))).start();
   };
 
-  const undo = (id) => {
+  // saved: the entry as saved here, so a delete after it uploaded still comes off the totals.
+  const undo = (id, saved) => {
     undone.current.add(id);
-    offline.undo(userId, id);
+    offline.undo(userId, id, saved);
   };
 
   // When the upload of the last save says an archived account was reopened, say so while its
@@ -139,7 +140,7 @@ export default function Add() {
     latest.current = body.id;
     offline.save(userId, body);
     lastAccount.set(userId, accountId);
-    toast.show({ message: 'Saved', actionLabel: 'Undo', onAction: () => undo(body.id) });
+    toast.show({ message: 'Saved', actionLabel: 'Undo', onAction: () => undo(body.id, body) });
     if (more) {
       setMore(false);
       setDetails(emptyDetails());

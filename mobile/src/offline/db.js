@@ -16,6 +16,7 @@ const STEPS = [
      next_at INTEGER NOT NULL DEFAULT 0,
      problem TEXT,
      server_version INTEGER,
+     base TEXT,
      created_at INTEGER NOT NULL
    );
    CREATE INDEX IF NOT EXISTS queue_by_user ON queue (user_id, seq);`,
